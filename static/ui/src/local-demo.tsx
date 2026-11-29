@@ -117,7 +117,10 @@ function LocalDemo() {
           }}>
             <label htmlFor="custom-claim">Claim from a runbook</label>
             <div className="local-demo-claim-input">
-              <input id="custom-claim" type="text" value={draft} onChange={(event) => setDraft(event.target.value)}
+              <input id="custom-claim" type="text" value={draft} onChange={(event) => {
+                setDraft(event.target.value);
+                setCheckedClaim('');
+              }}
                 maxLength={300} placeholder={showCatchAll ? 'GET /v2/refunds/123' : 'GET /health'} />
               <button className="btn" type="submit" disabled={draft.trim() === ''}>Check claim</button>
             </div>
