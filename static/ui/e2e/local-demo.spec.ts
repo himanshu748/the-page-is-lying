@@ -54,6 +54,8 @@ test('a judge can submit an independent claim and follow its citation', async ({
     'https://github.com/himanshu748/payments-api-demo/blob/44c8112e1bc0f3be63fe45fbcb70bfaf6bfb03a5/src/routes.ts#L84');
 
   await claim.fill('POST /v1/charge');
+  await expect(check.getByRole('listitem')).toHaveCount(0);
+  await expect(check.getByRole('link', { name: 'src/routes.ts:84' })).toHaveCount(0);
   await submit.click();
   await expect(check.getByRole('listitem')).toContainText('Contradicted');
   await expect(check.getByRole('link', { name: 'src/routes.ts:88' })).toBeVisible();
