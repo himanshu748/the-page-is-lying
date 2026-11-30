@@ -85,7 +85,7 @@ export function MacroView() {
   const loaded = useCheck(load);
 
   if (contextError) return <p className="notice notice-error" role="alert">The macro context could not be read.</p>;
-  if (context?.isConfiguring) return <MacroConfig initial={context.config} inserting={context.isInserting} />;
+  if (context?.isConfiguring) return <MacroConfig inserting={context.isInserting} />;
 
   return (
     <section aria-label="Runbook check" data-testid="view-runbook-check" className="view">

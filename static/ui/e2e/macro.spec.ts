@@ -21,16 +21,16 @@ test.describe('macro view', () => {
     await expect(page.getByRole('region', { name: 'Runbook check configuration' }).locator('.notice')).toHaveCount(1);
     await expect(page.getByText('Insert the macro, then put your runbook text inside it.', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Insert', exact: true }).click();
-    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: { repoUrl: '', ref: '' } }]);
+    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: {} }]);
     expect(await page.evaluate(() => window.__pilCalls)).toEqual([]);
   });
 
-  test('the config dialog saves revised overrides without replacing the body', async ({ page }) => {
+  test('editing does not offer or resubmit legacy overrides or replace the body', async ({ page }) => {
     await open(page, '&draft=edit');
-    await expect(page.getByLabel('Repository URL override')).toHaveValue('https://github.com/a/b');
-    await page.getByLabel('Branch or ref override').fill('release');
+    await expect(page.getByText('This macro checks against the repository and branch saved in the app settings.')).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: { repoUrl: 'https://github.com/a/b', ref: 'release' } }]);
+    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: {} }]);
     expect(await page.evaluate(() => window.__pilCalls)).toEqual([]);
   });
 
