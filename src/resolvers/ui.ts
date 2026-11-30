@@ -61,6 +61,9 @@ const resolver = new Resolver();
 
 resolver.define('checkBody', async ({ payload, context }): Promise<CheckResponse> => {
   const input = (payload ?? {}) as Partial<CheckBodyPayload>;
+  if (input.adf == null || (typeof input.adf === 'string' && input.adf.trim() === '')) {
+    return { state: 'error', message: 'This macro has no body to check. Put the runbook text inside it.' };
+  }
   if (!adfWithinLimit(input.adf)) {
     return { state: 'error', message: 'The macro body is too large to check (limit 400 KB).' };
   }

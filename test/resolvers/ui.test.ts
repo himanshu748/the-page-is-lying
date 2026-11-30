@@ -226,6 +226,12 @@ describe('getSettings, getIndexStatus, indexNow', () => {
 });
 
 describe('checkBody', () => {
+  it.each([undefined, null, ''])('does not report a missing body (%s) as oversized', async (adf) => {
+    const result = await call('checkBody', { adf }, macroCtx);
+    expect(result).toEqual({ state: 'error', message: 'This macro has no body to check. Put the runbook text inside it.' });
+    expect(backend.checks).toHaveLength(0);
+  });
+
   it('passes the ADF and validated overrides to the service', async () => {
     const adf = { type: 'doc', content: [] };
     const result = await call('checkBody', { adf, contentId: '42', config: { repoUrl: 'https://github.com/a/b', ref: 'dev' } }, macroCtx);
@@ -237,6 +243,7 @@ describe('checkBody', () => {
     const adf = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x'.repeat(401 * 1024) }] }] };
     const result = await call('checkBody', { adf }, macroCtx);
     expect(result).toMatchObject({ state: 'error' });
+    expect(result).toMatchObject({ message: 'The macro body is too large to check (limit 400 KB).' });
     expect(backend.checks).toHaveLength(0);
   });
 

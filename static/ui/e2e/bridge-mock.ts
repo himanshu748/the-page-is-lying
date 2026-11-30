@@ -25,6 +25,7 @@ declare global {
     __pilRouter?: unknown[];
     __pilNavigations?: unknown[];
     __pilRovo?: unknown[];
+    __pilSubmissions?: unknown[];
   }
 }
 
@@ -37,6 +38,10 @@ window.__pilCalls = [];
 window.__pilRouter = [];
 window.__pilNavigations = [];
 window.__pilRovo = [];
+window.__pilSubmissions = [];
+
+const draft = params.get('draft');
+const configuring = draft === 'insert' || draft === 'edit';
 
 export const view = {
   getContext: async () => ({
@@ -44,10 +49,20 @@ export const view = {
     siteUrl: 'https://example.atlassian.net',
     extension: {
       type: moduleKey,
-      content: { id: '123456' },
-      macro: { body: scenario === 'no_claims' ? demoAdf([{ segs: [{ text: 'Nothing checkable here.' }] }]) : demoAdf(), config: {} },
+      content: draft ? { status: 'draft' } : { id: '123456' },
+      config: draft === 'edit' ? { repoUrl: 'https://github.com/a/b', ref: 'main' } : {},
+      macro: {
+        body: draft === 'insert' || draft === 'unsaved'
+          ? undefined
+          : draft === 'blank'
+            ? JSON.stringify({ type: 'doc', version: 1, content: [{ type: 'paragraph' }] })
+            : scenario === 'no_claims' ? demoAdf([{ segs: [{ text: 'Nothing checkable here.' }] }]) : demoAdf(),
+        isConfiguring: configuring,
+        isInserting: draft === 'insert',
+      },
     },
   }),
+  submit: async (payload: unknown) => { window.__pilSubmissions?.push(payload); },
   theme: {
     enable: async () => {
       document.documentElement.dataset['colorMode'] = theme;
@@ -152,6 +167,10 @@ export const invoke = async <T = unknown>(name: string, payload?: unknown): Prom
   if (window.__pilInvoke) return (await window.__pilInvoke(name, payload)) as T;
   switch (name) {
     case 'checkBody':
+      if ((payload as { adf?: unknown })?.adf === undefined) {
+        return { state: 'error', message: 'The macro body is too large to check (limit 400 KB).' } as T;
+      }
+      return checkResponse(name) as T;
     case 'checkPage':
       return checkResponse(name) as T;
     case 'getPageContacts':

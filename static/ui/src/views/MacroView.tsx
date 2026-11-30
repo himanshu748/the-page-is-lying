@@ -10,22 +10,28 @@ import type { AdfNode } from '../render/adf';
 import { STATUS_LABEL, StatusIcon } from '../status';
 import { useJiraDraft } from '../useJiraDraft';
 import { ReportHeader, StateNotice, useCheck, useContacts } from './common';
+import { MacroConfig } from './MacroConfig';
 
 interface MacroContext {
   body: unknown;
   contentId: string | undefined;
   title: string | undefined;
   config: { repoUrl?: string; ref?: string };
+  isConfiguring: boolean;
+  isInserting: boolean;
 }
 
 function readContext(raw: unknown): MacroContext {
   const extension = ((raw as { extension?: Record<string, unknown> }).extension ?? {}) as {
-    macro?: { body?: unknown; config?: Record<string, unknown> };
+    config?: Record<string, unknown>;
+    macro?: { body?: unknown; config?: Record<string, unknown>; isConfiguring?: boolean; isInserting?: boolean };
     content?: { id?: unknown; title?: unknown };
   };
-  const config = extension.macro?.config ?? {};
+  const config = extension.config ?? extension.macro?.config ?? {};
   return {
     body: extension.macro?.body,
+    isConfiguring: extension.macro?.isConfiguring === true,
+    isInserting: extension.macro?.isInserting === true,
     contentId: extension.content?.id === undefined ? undefined : String(extension.content.id),
     title: typeof extension.content?.title === 'string' ? extension.content.title : undefined,
     config: {
@@ -33,6 +39,22 @@ function readContext(raw: unknown): MacroContext {
       ...(typeof config['ref'] === 'string' && config['ref'] !== '' ? { ref: config['ref'] } : {}),
     },
   };
+}
+
+function isBlank(node: AdfNode): boolean {
+  switch (node.type) {
+    case 'text':
+      return !node.text?.trim();
+    case 'hardBreak':
+      return true;
+    case 'doc':
+    case 'paragraph':
+    case 'heading':
+    case 'codeBlock':
+      return !Array.isArray(node.content) || node.content.every(isBlank);
+    default:
+      return false;
+  }
 }
 
 export function MacroView() {
@@ -46,9 +68,11 @@ export function MacroView() {
       .catch(() => setContextError(true));
   }, []);
 
+  const doc = useMemo(() => asDoc(context?.body), [context]);
+  const canCheck = doc !== null && !isBlank(doc);
   const load = useMemo(
     () =>
-      context === null
+      context === null || context.isConfiguring || !canCheck
         ? null
         : () =>
             invoke<CheckResponse>('checkBody', {
@@ -56,23 +80,25 @@ export function MacroView() {
               ...(context.contentId ? { contentId: context.contentId } : {}),
               config: context.config,
             }),
-    [context],
+    [context, canCheck],
   );
   const loaded = useCheck(load);
 
   if (contextError) return <p className="notice notice-error" role="alert">The macro context could not be read.</p>;
-  const doc = asDoc(context?.body);
+  if (context?.isConfiguring) return <MacroConfig initial={context.config} inserting={context.isInserting} />;
 
   return (
     <section aria-label="Runbook check" data-testid="view-runbook-check" className="view">
-      {loaded.phase === 'loading' ? (
+      {context !== null && !canCheck ? (
+        <p className="notice" role="status">This macro has no body to check. Put the runbook text inside it.</p>
+      ) : loaded.phase === 'loading' ? (
         <p className="notice" role="status">
-          Checking against code…
+          {context === null ? 'Loading macro…' : 'Checking against code…'}
         </p>
       ) : (
         <MacroResult response={loaded.response} pollingStopped={loaded.pollingStopped} doc={doc} title={context?.title} contentId={context?.contentId} />
       )}
-      {loaded.phase === 'loading' && doc && <AdfRenderer doc={doc} placements={{ byBlock: new Map(), unplaced: [] }} />}
+      {loaded.phase === 'loading' && canCheck && doc && <AdfRenderer doc={doc} placements={{ byBlock: new Map(), unplaced: [] }} />}
     </section>
   );
 }
@@ -98,8 +124,6 @@ function MacroResult({ response, pollingStopped, doc, title, contentId }: { resp
     [report, draftJira, contacts],
   );
 
-  const empty = doc === null ? <p className="notice">This macro has no body to check. Put the runbook text inside it.</p> : null;
-
   return (
     <>
       {report && <ReportHeader report={report} />}
@@ -109,7 +133,6 @@ function MacroResult({ response, pollingStopped, doc, title, contentId }: { resp
           No claims found in this section. The check looks for endpoints, environment variables, commands, config keys, file paths and package versions.
         </p>
       )}
-      {empty}
       {actions ? (
         <ClaimActionsContext.Provider value={actions}>
           {doc && <AdfRenderer doc={doc} placements={placements} />}
