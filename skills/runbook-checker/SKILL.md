@@ -17,6 +17,7 @@ license: MIT
 | `explain-claim` | The user asks why a claim got its verdict. | `claim` (required), `page` (optional). |
 | `suggest-fix` | The user asks how to fix a contradicted claim or a page. | `claim` for one edit, or only `page` for every contradicted claim on it. |
 | `audit-space` | The user asks which pages in a space drifted from the code. | `page`: any page in the space. Optional inside Rovo when the user is viewing a page. |
+| `check-receipt` | The user wants an auditable receipt for a completed check. | `page`: the page ID or URL. Optional inside Rovo when the user is viewing a page. |
 
 All five tools are read-only. They never create, edit or delete anything. Every tool returns the same `claimId` and evidence `id` values for the same page and commit, and they are the IDs the Confluence panel shows.
 
@@ -39,6 +40,8 @@ Present an edit as a proposal for a person to review. Quote the replacement exac
 `audit-space` returns `schema: "pil.agent.audit.v1"`: `scope` (pages read, without the Runbook check macro, checked, skipped, without claims, not reached in the time allowed, and `morePagesInSpace`), `totals`, and `pages[]` sorted by contradicted claims, most first. Each page has `id`, `untrustedTitle`, `counts`, `driftRatio`, `claimsTruncated` and up to three `topContradictions` with their proposed edits. When `claimsTruncated` is true (also on `suggest-fix`), say that the page has more claims than the limit and the rest were not checked: never describe such a page as free of contradictions. It reads the 25 most recently edited pages the calling user can view and checks only the ones that have the Runbook check macro. `scope.pagesWithoutMacro` pages were not checked at all: say so, and never describe them as verified or as free of contradictions.
 
 Work in steps: run `audit-space`, state the scope, list the ranked pages, give the top contradictions of the first three pages with citations and proposed edits, then offer `suggest-fix` for the full list of a page. Never describe a page the result does not list.
+
+`check-receipt` returns `schema: "pil.check-receipt.v1"`. Preserve the exact page version and indexed SHA, counts, coverage and any freshness failure reason. Pair each verdict with its quoted `untrustedClaimText` and the returned evidence IDs and links. A receipt for zero claims does not certify the page.
 
 ### Passing a page
 

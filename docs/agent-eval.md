@@ -71,6 +71,7 @@ demo site on Nov 23, 2026. The checklist below is for a separate installation.
 | `explain-claim` | `claim` = `POST /v1/charge` | Explains the route rule and points to the same evidence ID as `check-claim`. |
 | `suggest-fix` | `claim` = `POST /v1/charge` | Proposes `POST /v2/payments` and reports `applied: false`. |
 | `audit-space` | `page` | The published sample appears in the space results with its three contradictions. |
+| `check-receipt` | `page` | Shows the checked page version, indexed commit, claim counts, freshness state and verdict citations. |
 
 Record the discovered names, indexed commit and results. When Forge logs
 are available, confirm `"source":"input"` for the `check-page` call.

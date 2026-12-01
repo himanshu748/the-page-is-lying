@@ -88,6 +88,7 @@ modules:
         - explain-claim
         - suggest-fix
         - audit-space
+        - check-receipt
       skills:
         - runbook-checker-skill
 
@@ -184,6 +185,18 @@ modules:
           description: Any page in the space to audit. Leave empty to use the page the user
             is viewing.
 
+    - key: check-receipt
+      name: Get runbook check receipt
+      function: check-receipt-fn
+      actionVerb: GET
+      description: Read-only. Checks the page and returns its version, indexed commit, claim counts, freshness state, coverage and verdict citations. Never writes.
+      inputs:
+        page:
+          title: Page ID or URL
+          type: string
+          required: false
+          description: Confluence page ID or URL, or leave empty to use the current page.
+
   rovo:mcp:
     - key: runbook-checker-mcp
       name: Runbook checker
@@ -193,6 +206,7 @@ modules:
         - explain-claim
         - suggest-fix
         - audit-space
+        - check-receipt
 
   rovo:skill:
     - key: runbook-checker-skill
@@ -205,6 +219,7 @@ modules:
           - explain-claim
           - suggest-fix
           - audit-space
+          - check-receipt
 
   consumer:
     - key: repo-index-consumer
@@ -227,6 +242,8 @@ modules:
       handler: resolvers/byline.dynamicProperties
     - key: check-page-fn
       handler: actions/checkPage.handler
+    - key: check-receipt-fn
+      handler: actions/checkPage.receipt
     - key: check-claim-fn
       handler: actions/checkClaim.handler
     - key: explain-claim-fn

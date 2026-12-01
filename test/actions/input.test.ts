@@ -50,6 +50,13 @@ describe('parsePageReference', () => {
     expect(parsePageReference('https://x.atlassian.net.evil.com/wiki/spaces/A/pages/1/T')).toMatchObject({ ok: false, detail: 'page_host_not_allowed' });
   });
 
+  it('does not guess numeric page IDs from Confluence tiny links', () => {
+    for (const tiny of ['-w', 'E', 'Bad!']) {
+      expect(parsePageReference(`https://team.atlassian.net/wiki/x/${tiny}/`))
+        .toEqual({ ok: false, error: 'invalid_input', detail: 'page_tiny_link_unsupported' });
+    }
+  });
+
   it('requires the payload site host when the context carries it', () => {
     const site = 'https://one-atlas-obka.atlassian.net/wiki/spaces/ENG/pages/1/T';
     expect(parsePageReference('https://other.atlassian.net/wiki/spaces/ENG/pages/2/T', site)).toMatchObject({ ok: false, detail: 'page_host_not_allowed' });
@@ -98,6 +105,16 @@ describe('resolvePageId (context first)', () => {
     expect(resolvePageId(undefined, {}, { required: true })).toMatchObject({ ok: false, detail: 'page_missing' });
     expect(resolvePageId('', undefined, { required: false })).toEqual({ ok: true, id: null, source: null });
     expect(resolvePageId({ id: 1 }, undefined, { required: false })).toMatchObject({ ok: false });
+  });
+
+  it('never substitutes the current page for an explicit tiny link', () => {
+    const context = { confluence: { contentId: '123456', url: 'https://team.atlassian.net/wiki/spaces/OPS/pages/123456' } };
+    const options = { required: true, preferInput: true };
+    const invalid = 'https://team.atlassian.net/wiki/x/Bad!';
+    expect(resolvePageId(invalid, context, options)).toMatchObject({ ok: false, detail: 'page_tiny_link_unsupported' });
+    expect(resolvePageId(invalid, undefined, options)).toMatchObject({ ok: false, detail: 'page_tiny_link_unsupported' });
+    expect(resolvePageId('https://other.atlassian.net/wiki/x/Bad!', context, options))
+      .toMatchObject({ ok: false, detail: 'page_host_not_allowed' });
   });
 });
 
