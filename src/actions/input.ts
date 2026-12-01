@@ -6,6 +6,8 @@
  * so they are validated before use. Context wins unless the action explicitly accepts an override.
  */
 
+import { Buffer } from 'node:buffer';
+
 export const MAX_CLAIM_LENGTH = 300;
 export const MAX_PAGE_INPUT_LENGTH = 500;
 const MAX_PAGE_ID_DIGITS = 19;
@@ -27,6 +29,7 @@ export type InputProblem =
   | 'page_not_a_page_reference'
   | 'page_too_long'
   | 'page_host_not_allowed'
+  | 'page_tiny_link_undecodable'
   | 'page_missing';
 
 export type PageIdResult = { ok: true; id: string; source: PageIdSource } | InputFailure;
@@ -79,6 +82,16 @@ function pageIdFromUrl(url: URL): string | null {
   return null;
 }
 
+function decodeTinyId(encoded: string): string | null {
+  if (!/^[A-Za-z0-9_-]{2,11}$/.test(encoded)) return null;
+  const bytes = Buffer.from(encoded, 'base64url');
+  if (bytes.length > 8 || bytes.toString('base64url') !== encoded) return null;
+  const padded = Buffer.alloc(8);
+  bytes.copy(padded);
+  const id = padded.readBigUInt64LE().toString();
+  return isPageIdString(id) ? id : null;
+}
+
 /**
  * Parse an LLM-provided page reference: a numeric id, or an https Confluence URL.
  *
@@ -106,6 +119,13 @@ export function parsePageReference(raw: string, siteUrl?: string): PageIdResult 
   const contextHost = siteUrl === undefined ? null : hostOf(siteUrl);
   const hostAllowed = contextHost !== null ? host === contextHost : /^[a-z0-9-]+\.atlassian\.net$/.test(host);
   if (!hostAllowed) return { ok: false, error: 'invalid_input', detail: 'page_host_not_allowed' };
+  const tiny = /^\/wiki\/x\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+  if (tiny !== undefined) {
+    const id = decodeTinyId(tiny);
+    return id === null
+      ? { ok: false, error: 'invalid_input', detail: 'page_tiny_link_undecodable' }
+      : { ok: true, id, source: 'input' };
+  }
   const id = pageIdFromUrl(url);
   if (id === null) return { ok: false, error: 'invalid_input', detail: 'page_not_a_page_reference' };
   return { ok: true, id, source: 'input' };
@@ -134,7 +154,10 @@ export function resolvePageId(
   }
   if (typeof input !== 'string') return { ok: false, error: 'invalid_input', detail: 'page_not_a_page_reference' };
   const siteUrl = typeof context?.confluence?.url === 'string' ? context.confluence.url : undefined;
-  return parsePageReference(input, siteUrl);
+  const parsed = parsePageReference(input, siteUrl);
+  return !parsed.ok && parsed.detail === 'page_tiny_link_undecodable' && fromContext !== null
+    ? { ok: true, id: fromContext, source: 'context' }
+    : parsed;
 }
 
 /** Claim text: a string of 1 to 300 characters after control characters are stripped. */
