@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { buildRepoIndex } from '@core/index/build';
 import beforeSource from '../../../demo/fixtures/json-server-before.txt?raw';
 import afterSource from '../../../demo/fixtures/json-server-after.txt?raw';
+import licenseUrl from '../../../demo/fixtures/json-server-LICENSE.txt?no-inline';
 
 const repo = 'typicode/json-server';
 const beforeSha = '9efcee25097f56e41516526cbc6d382caaded089';
@@ -35,6 +36,7 @@ export function DriftReplay() {
       <h2 id="drift-replay-title">One commit, multiple runbooks</h2>
       <p>Compare two pinned copies of the public JSON Server v2 route file. These three example runbooks are written for this replay, not upstream documents. The comparison checks explicit route declarations, not runtime behavior.</p>
       <p><a href={commit}>View the upstream commit</a> · <code>{beforeSha.slice(0, 7)} → {afterSha.slice(0, 7)}</code></p>
+      <p><a href={licenseUrl}>JSON Server MIT license</a></p>
       <button className="btn" type="button" onClick={() => setRan(true)} disabled={ran}>Compare runbooks</button>
       <div aria-live="polite">
         {ran && <>
