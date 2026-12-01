@@ -98,6 +98,8 @@ function checkResponse(name: string): CheckResponse {
         state: 'ready',
         report: { ...report, counts: { claims: 0, verified: 0, contradicted: 0, unknown: 0 }, results: [] },
       };
+    case 'freshness_failure':
+      return { state: 'ready', report, freshnessFailure: 'repo_not_found_or_private' };
     default:
       return name === 'checkPage'
         ? { state: 'ready', report, page: { id: '123456', title: 'Payments API runbook', version: 7 } }

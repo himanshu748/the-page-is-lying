@@ -87,6 +87,14 @@ test.describe('Jira draft modal', () => {
 });
 
 test.describe('byline popup', () => {
+  test('reports why the code index could not be compared with the ref', async ({ page }) => {
+    await page.goto('/?module=runbook-byline&scenario=freshness_failure');
+    await page.getByText('Check receipt', { exact: true }).click();
+    const receipt = page.getByRole('textbox', { name: 'Runbook check receipt' });
+    await expect(receipt).toHaveValue(/Freshness check failed: the indexed ref was not found or is not accessible/);
+    await expect(receipt).not.toHaveValue(/No newer commit was known/);
+  });
+
   test('copies the checked page version and commit with claim citations', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/?module=runbook-byline');

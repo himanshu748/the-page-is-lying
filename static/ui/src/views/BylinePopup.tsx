@@ -77,7 +77,7 @@ function BylineResult({ response, pollingStopped, contentId }: { response: Check
       {report && <ReportHeader report={report} />}
       <StateNotice response={response} pollingStopped={pollingStopped} />
       {response.state === 'ready' && report && report.results.length > 0 && (
-        <CheckReceipt report={report} page={response.page} />
+        <CheckReceipt report={report} page={response.page} freshnessFailure={response.freshnessFailure} />
       )}
       {report && report.counts.claims === 0 && (
         <p className="notice" role="status">

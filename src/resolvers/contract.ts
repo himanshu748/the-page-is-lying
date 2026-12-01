@@ -4,7 +4,7 @@
  */
 import type { AuditEnvelope } from '../actions/auditSpace';
 import type { PageContact } from '../actions/contacts';
-import type { Coverage, IndexKind, Report } from '../core/model';
+import type { Coverage, IndexKind, ReasonCode, Report } from '../core/model';
 
 export type { AuditEnvelope, AuditedPage } from '../actions/auditSpace';
 export type { PageContact } from '../actions/contacts';
@@ -18,7 +18,7 @@ export interface PageInfo {
 
 /** Result of a check. `report` is also present on `indexing` and `rate_limited` when a stale index answered. */
 export type CheckResponse =
-  | { state: 'ready'; report: Report; page?: PageInfo }
+  | { state: 'ready'; report: Report; page?: PageInfo; freshnessFailure?: ReasonCode }
   | { state: 'indexing'; report?: Report }
   | { state: 'rate_limited'; retryAfterSeconds?: number; report?: Report }
   | { state: 'repo_not_found' }
