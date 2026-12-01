@@ -8,6 +8,7 @@ import brokenPage from '../../../demo/confluence/payments-api-runbook.adf.json?r
 import fixedPage from '../../../demo/confluence/payments-api-runbook.fixed.adf.json?raw';
 import catchAllSource from '../../../demo/fixtures/catch-all/server.js?raw';
 import { STATUS_LABEL, StatusIcon } from './status';
+import { DriftReplay } from './DriftReplay';
 import './styles.css';
 import './local-demo.css';
 
@@ -164,6 +165,7 @@ function LocalDemo() {
         </ul>
         <ClaimResults results={report.results} catchAll={showCatchAll} />
       </section>
+      <DriftReplay />
     </main>
   );
 }

@@ -1,6 +1,8 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { build } from 'vite';
 
 const root = join(import.meta.dirname, '..', '..');
 const repo = join(root, 'demo/payments-api');
@@ -18,6 +20,20 @@ function files(dir: string, out: string[] = []): string[] {
 const read = (p: string): string => readFileSync(p, 'utf8');
 const lines = (rel: string): string[] => read(join(repo, rel)).split('\n');
 const lineOf = (rel: string, needle: string): number => lines(rel).findIndex((l) => l.includes(needle)) + 1;
+
+it('ships and links the complete JSON Server MIT notice in the judge build', async () => {
+  const dist = mkdtempSync(join(tmpdir(), 'judge-demo-license-'));
+  try {
+    await build({ configFile: join(root, 'static/ui/vite.config.ts'), mode: 'judge-demo', build: { outDir: dist }, logLevel: 'silent' });
+    const assets = join(dist, 'assets');
+    const name = readdirSync(assets).find((file) => /^json-server-LICENSE-.+\.txt$/.test(file));
+    if (!name) throw new Error('JSON Server MIT notice was not emitted');
+    expect(read(join(assets, name))).toBe(read(join(root, 'demo/fixtures/json-server-LICENSE.txt')));
+    expect(readdirSync(assets).filter((file) => file.endsWith('.js')).map((file) => read(join(assets, file))).join('\n')).toContain(name);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
 
 describe('payments-api line-number contract', () => {
   it('has the POST registration on exactly line 88', () => {
