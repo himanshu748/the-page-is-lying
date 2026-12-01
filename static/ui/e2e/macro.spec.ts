@@ -16,6 +16,33 @@ const EXPECTED = [
 const open = (page: Page, query = '') => page.goto(`/?module=runbook-check${query}`);
 
 test.describe('macro view', () => {
+  test('the custom config dialog inserts a bodied macro before there is a body', async ({ page }) => {
+    await open(page, '&draft=insert');
+    await expect(page.getByRole('region', { name: 'Runbook check configuration' }).locator('.notice')).toHaveCount(1);
+    await expect(page.getByText('Insert the macro, then put your runbook text inside it.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Insert', exact: true }).click();
+    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: {} }]);
+    expect(await page.evaluate(() => window.__pilCalls)).toEqual([]);
+  });
+
+  test('editing does not offer or resubmit legacy overrides or replace the body', async ({ page }) => {
+    await open(page, '&draft=edit');
+    await expect(page.getByText('This macro checks against the repository and branch saved in the app settings.')).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect(await page.evaluate(() => window.__pilSubmissions)).toEqual([{ config: {} }]);
+    expect(await page.evaluate(() => window.__pilCalls)).toEqual([]);
+  });
+
+  for (const draft of ['unsaved', 'blank']) {
+    test(`an ${draft} draft shows one empty state without calling the check`, async ({ page }) => {
+      await open(page, `&draft=${draft}`);
+      await expect(page.getByRole('status')).toHaveText('This macro has no body to check. Put the runbook text inside it.');
+      await expect(page.getByTestId('view-runbook-check').locator('.notice')).toHaveCount(1);
+      expect(await page.evaluate(() => window.__pilCalls)).toEqual([]);
+    });
+  }
+
   test('six demo claims render with icon, label and distinct underline', async ({ page }) => {
     await open(page);
     const claims = page.getByTestId('claim');

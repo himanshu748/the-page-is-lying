@@ -116,6 +116,9 @@ describe('full flow over the real modules', () => {
     expect(status.filesIndexed).toBeGreaterThan(5);
     expect(status.coverage).toMatchObject({ routes: 'complete', env: 'complete', cli: 'complete' });
 
+    expect(await backend.checkDocument({ adf, repoUrl: 'https://github.com/a/b' })).toMatchObject({ state: 'error' });
+    expect(await backend.checkDocument({ adf, ref: 'release' })).toMatchObject({ state: 'error' });
+
     // 5. The macro check: 2 verified, 3 contradicted, 1 no evidence, with the headline citations.
     const broken = await backend.checkDocument({ adf, contentId: '6815745' });
     expect(broken.state).toBe('ready');
