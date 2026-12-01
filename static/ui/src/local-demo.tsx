@@ -85,6 +85,7 @@ function LocalDemo() {
   const [showCatchAll, setShowCatchAll] = useState(false);
   const [draft, setDraft] = useState('');
   const [checkedClaim, setCheckedClaim] = useState('');
+  const [checkAgain, setCheckAgain] = useState(false);
   const report = showCatchAll ? catchAllReport : fixed ? corrected : original;
   const activeIndex = showCatchAll ? catchAllIndex : index;
   const customResults = checkedClaim ? matchClaims(extractClaimsFromText(checkedClaim).claims, activeIndex) : [];
@@ -104,7 +105,11 @@ function LocalDemo() {
       <section aria-labelledby="local-demo-title">
         <label className="local-demo-context">
           Runbook example{' '}
-          <select value={showCatchAll ? 'catch-all' : 'payments'} onChange={(event) => setShowCatchAll(event.target.value === 'catch-all')}>
+          <select value={showCatchAll ? 'catch-all' : 'payments'} onChange={(event) => {
+            setShowCatchAll(event.target.value === 'catch-all');
+            if (checkedClaim) setCheckAgain(true);
+            setCheckedClaim('');
+          }}>
             <option value="payments">Outdated payments route</option>
             <option value="catch-all">Removed API behind a catch-all</option>
           </select>
@@ -114,18 +119,21 @@ function LocalDemo() {
           <form onSubmit={(event) => {
             event.preventDefault();
             setCheckedClaim(draft.trim());
+            setCheckAgain(false);
           }}>
             <label htmlFor="custom-claim">Claim from a runbook</label>
             <div className="local-demo-claim-input">
               <input id="custom-claim" type="text" value={draft} onChange={(event) => {
                 setDraft(event.target.value);
                 setCheckedClaim('');
+                setCheckAgain(false);
               }}
                 maxLength={300} placeholder={showCatchAll ? 'GET /v2/refunds/123' : 'GET /health'} />
               <button className="btn" type="submit" disabled={draft.trim() === ''}>Check claim</button>
             </div>
           </form>
           <div aria-live="polite">
+            {checkAgain && <p>Example changed. Check the claim again to use the newly selected fixture.</p>}
             {checkedClaim && (customResults.length > 0
               ? <ClaimResults results={customResults} catchAll={showCatchAll} />
               : <p>No checkable claim found. Try an HTTP method and path, such as <code>{showCatchAll ? 'GET /v2/refunds/123' : 'GET /health'}</code>.</p>)}
