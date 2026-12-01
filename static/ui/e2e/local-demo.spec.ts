@@ -1,5 +1,28 @@
 import { expect, test } from '@playwright/test';
 
+test('the correction receipt ties both page revisions to the same source commit', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/local-demo.html');
+  const receipt = page.getByRole('region', { name: 'Payments runbook correction receipt' });
+  await expect(receipt).toHaveCount(0);
+  await page.getByRole('button', { name: 'Apply route correction' }).click();
+  await expect(receipt).toContainText('Before · Page version 1');
+  await expect(receipt).toContainText('POST /v1/charge · Contradicted');
+  await expect(receipt).toContainText('After · Page version 2');
+  await expect(receipt).toContainText('POST /v2/payments · Verified');
+  const sha = '44c8112e1bc0f3be63fe45fbcb70bfaf6bfb03a5';
+  await expect(receipt.getByRole('link', { name: sha })).toHaveAttribute('href',
+    `https://github.com/himanshu748/payments-api-demo/commit/${sha}`);
+  await expect(receipt.getByRole('link', { name: /declared route/ })).toHaveAttribute('href',
+    `https://github.com/himanshu748/payments-api-demo/blob/${sha}/src/routes.ts#L88`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await receipt.screenshot({ path: process.env.FEATURE_SCREENSHOTS
+    ? `${process.env.FEATURE_SCREENSHOTS}/the-page-is-lying-correction-receipt.png`
+    : info.outputPath('correction-receipt.png') });
+  await page.getByRole('button', { name: 'Restore original runbook' }).click();
+  await expect(receipt).toHaveCount(0);
+});
+
 for (const width of [1280, 390]) {
   test(`one public commit groups multiple affected runbooks at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 880 });

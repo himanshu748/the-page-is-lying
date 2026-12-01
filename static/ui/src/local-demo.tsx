@@ -41,6 +41,10 @@ function checkRunbook(page: string) {
 
 const original = checkRunbook(brokenPage);
 const corrected = checkRunbook(fixedPage);
+const correctionSteps = [
+  { version: 1, label: 'Before', report: original },
+  { version: 2, label: 'After', report: corrected },
+];
 const catchAllIndex = buildRepoIndex([{ path: 'server.js', text: catchAllSource }], {
   repo: { ...index.repo, fullName: 'local/express-frontend', sha: 'local-fixture' },
   stats: { filesIndexed: 1, filesSkipped: 0, truncated: false },
@@ -155,6 +159,27 @@ function LocalDemo() {
             {fixed ? 'Updated the route to ' : 'The runbook still says '}
             <code>{fixed ? 'POST /v2/payments' : 'POST /v1/charge'}</code>.
           </p>
+        )}
+        {!showCatchAll && fixed && (
+          <section className="local-demo-custom" aria-labelledby="correction-receipt-title">
+            <h2 id="correction-receipt-title">Payments runbook correction receipt</h2>
+            <p>Two demo versions of the same page, checked against one unchanged code snapshot. No Confluence page was edited.</p>
+            <p className="local-demo-evidence">
+              Source commit: <a href={`https://github.com/${index.repo.fullName}/commit/${index.repo.sha}`}><code>{index.repo.sha}</code></a>
+            </p>
+            <dl>
+              {correctionSteps.map(({ version, label, report }) => {
+                const route = report.results[0];
+                return route && (
+                  <div key={version}>
+                    <dt>{label} · Page version {version}</dt>
+                    <dd><code>{route.claim.raw}</code> · {STATUS_LABEL[route.verdict]}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+            <p><a href={corrected.results[0]?.evidence[0]?.permalink}>See the declared route in src/routes.ts:88</a></p>
+          </section>
         )}
         <ul className="counts" aria-label="Claims by status" aria-live="polite">
           {verdicts.map((verdict) => (
