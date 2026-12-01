@@ -50,9 +50,11 @@ describe('parsePageReference', () => {
     expect(parsePageReference('https://x.atlassian.net.evil.com/wiki/spaces/A/pages/1/T')).toMatchObject({ ok: false, detail: 'page_host_not_allowed' });
   });
 
-  it('decodes Confluence tiny links as little-endian page IDs', () => {
-    expect(parsePageReference('https://team.atlassian.net/wiki/x/QOIB')).toEqual({ ok: true, id: '123456', source: 'input' });
-    expect(parsePageReference('https://team.atlassian.net/wiki/x/AQAAAAAAIAA/')).toMatchObject({ ok: true, id: '9007199254740993' });
+  it('does not guess numeric page IDs from Confluence tiny links', () => {
+    for (const tiny of ['-w', 'E', 'Bad!']) {
+      expect(parsePageReference(`https://team.atlassian.net/wiki/x/${tiny}/`))
+        .toEqual({ ok: false, error: 'invalid_input', detail: 'page_tiny_link_unsupported' });
+    }
   });
 
   it('requires the payload site host when the context carries it', () => {
@@ -105,12 +107,12 @@ describe('resolvePageId (context first)', () => {
     expect(resolvePageId({ id: 1 }, undefined, { required: false })).toMatchObject({ ok: false });
   });
 
-  it('falls back to the current page only for undecodable tiny links on an allowed host', () => {
+  it('never substitutes the current page for an explicit tiny link', () => {
     const context = { confluence: { contentId: '123456', url: 'https://team.atlassian.net/wiki/spaces/OPS/pages/123456' } };
     const options = { required: true, preferInput: true };
     const invalid = 'https://team.atlassian.net/wiki/x/Bad!';
-    expect(resolvePageId(invalid, context, options)).toEqual({ ok: true, id: '123456', source: 'context' });
-    expect(resolvePageId(invalid, undefined, options)).toMatchObject({ ok: false });
+    expect(resolvePageId(invalid, context, options)).toMatchObject({ ok: false, detail: 'page_tiny_link_unsupported' });
+    expect(resolvePageId(invalid, undefined, options)).toMatchObject({ ok: false, detail: 'page_tiny_link_unsupported' });
     expect(resolvePageId('https://other.atlassian.net/wiki/x/Bad!', context, options))
       .toMatchObject({ ok: false, detail: 'page_host_not_allowed' });
   });

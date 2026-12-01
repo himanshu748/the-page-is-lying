@@ -35,14 +35,27 @@ describe('check-receipt handler', () => {
     const context = { confluence: { contentId: '123456', url: 'https://team.atlassian.net/wiki/spaces/OPS/pages/123456' } };
     expect(await receipt({ page: 'https://team.atlassian.net/wiki/spaces/OPS/pages/987654', context }))
       .toMatchObject({ page: { id: '987654', source: 'input' } });
-    expect(await receipt({ page: 'https://team.atlassian.net/wiki/x/BhIP', context }))
-      .toMatchObject({ page: { id: '987654', source: 'input' } });
     expect(await receipt({ page: '111111', context })).toMatchObject({ error: 'forbidden' });
     expect(await receipt({ page: 'https://other.atlassian.net/wiki/spaces/OPS/pages/987654', context }))
       .toMatchObject({ error: 'invalid_input', detail: 'page_host_not_allowed' });
-    expect(readPage.mock.calls).toEqual([['987654'], ['987654'], ['111111']]);
-    expect(svc.checkDocument).toHaveBeenCalledTimes(2);
-    expect(svc.checkDocument).toHaveBeenLastCalledWith({ pageId: '987654', adf: { type: 'doc', content: [] } });
+    expect(readPage.mock.calls).toEqual([['987654'], ['111111']]);
+    expect(svc.checkDocument).toHaveBeenCalledExactlyOnceWith({ pageId: '987654', adf: { type: 'doc', content: [] } });
+  });
+
+  it('asks for a full page URL without reading any page for an explicit tiny link', async () => {
+    const svc = service({ ok: true, report: demoReport() });
+    const readPage = vi.fn(okPage);
+    const receipt = createCheckReceiptHandler({ service: () => svc, readPage });
+    const context = { confluence: { contentId: '123456', url: 'https://team.atlassian.net/wiki/spaces/OPS/pages/123456' } };
+    for (const tiny of ['-w', 'E', 'Bad!']) {
+      expect(await receipt({ page: `https://team.atlassian.net/wiki/x/${tiny}`, context })).toMatchObject({
+        error: 'invalid_input',
+        detail: 'page_tiny_link_unsupported',
+        message: expect.stringContaining('/pages/<id>'),
+      });
+    }
+    expect(readPage).not.toHaveBeenCalled();
+    expect(svc.checkDocument).not.toHaveBeenCalled();
   });
 
   it('pairs citation verdicts with the bounded untrusted claim text', async () => {

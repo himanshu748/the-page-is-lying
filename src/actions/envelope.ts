@@ -159,7 +159,9 @@ export function buildError(error: AgentError['error'], detail?: string): AgentEr
   const base: AgentError = {
     schema: 'pil.agent.error.v1',
     error,
-    message: ERROR_MESSAGES[error] ?? FALLBACK_MESSAGE,
+    message: error === 'invalid_input' && detail === 'page_tiny_link_unsupported'
+      ? 'Open the Confluence short link and provide the full page URL containing /pages/<id>, or the numeric page ID. No page was checked.'
+      : ERROR_MESSAGES[error] ?? FALLBACK_MESSAGE,
   };
   return detail === undefined ? base : { ...base, detail };
 }
