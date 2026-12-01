@@ -13,7 +13,9 @@ You need to be an administrator on a Confluence Cloud site.
 
 The Page Is Lying checks Confluence runbook claims against a repository and
 cites the file and line behind each verdict. Check a section with the macro,
-a whole page from its byline, or a space from the drift view.
+a whole page from its byline, or a space from the drift view. The byline can
+copy a plain-text check receipt with the page version, indexed commit and
+evidence links, without posting or editing anything.
 
 The same check, run against three public repositories and their own docs, is
 written up in [Public repository checks](docs/real-world/README.md). One
