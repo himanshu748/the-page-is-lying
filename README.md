@@ -30,8 +30,12 @@ pages and explaining or fixing claims. The verdict comes from the code index.
 The tools are `check-page`, `check-claim`, `explain-claim`, `suggest-fix`,
 `audit-space`, and `check-receipt`. The receipt pins the page version and
 indexed commit, including citation links, coverage, and any freshness failure,
-even when the completed check found zero claims. The receipt action has not
-been deployed or verified in native Rovo.
+even when the completed check found zero claims.
+
+On a site with Rovo chat, select **Runbook checker** and ask: “Give me a check
+receipt for this page.” To name another page, provide its full Confluence URL
+containing `/pages/<id>`. The action is deployed; native chat invocation is
+not verified.
 
 ## Quickstart
 
