@@ -19,7 +19,9 @@ function receiptText(report: Report, page: PageInfo | undefined, freshnessFailur
     freshnessFailure
       ? `Freshness check failed: ${freshnessReason(freshnessFailure)}.`
       : report.stale ? 'Index is stale.' : report.freshnessUnchecked ? 'Index freshness could not be checked.' : 'No newer commit was known at check time.',
-    `${counts.verified} verified, ${counts.contradicted} contradicted, ${counts.unknown} without evidence.`,
+    counts.claims === 0
+      ? '0 claims found.'
+      : `${counts.verified} verified, ${counts.contradicted} contradicted, ${counts.unknown} without evidence.`,
   ];
   if (limits.claimsTruncated || limits.indexTruncated || limits.filesSkipped) {
     lines.push('Coverage is incomplete; this receipt does not certify the whole runbook.');

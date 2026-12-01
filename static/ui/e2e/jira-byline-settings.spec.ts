@@ -87,6 +87,16 @@ test.describe('Jira draft modal', () => {
 });
 
 test.describe('byline popup', () => {
+  test('keeps a receipt for a completed check with zero claims', async ({ page }) => {
+    await page.goto('/?module=runbook-byline&scenario=no_claims');
+    await expect(page.getByText('No claims found on this page.')).toBeVisible();
+    await page.getByText('Check receipt', { exact: true }).click({ timeout: 2000 });
+    const receipt = page.getByRole('textbox', { name: 'Runbook check receipt' });
+    await expect(receipt).toHaveValue(/Page: Payments API runbook \(ID 123456, version 7\)/);
+    await expect(receipt).toHaveValue(/3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd/);
+    await expect(receipt).toHaveValue(/0 claims/);
+  });
+
   test('reports why the code index could not be compared with the ref', async ({ page }) => {
     await page.goto('/?module=runbook-byline&scenario=freshness_failure');
     await page.getByText('Check receipt', { exact: true }).click();

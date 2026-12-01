@@ -71,6 +71,7 @@ export const view = {
 };
 
 let checks = 0;
+const currentPage = { id: '123456', title: 'Payments API runbook', version: 7 };
 
 function checkResponse(name: string): CheckResponse {
   const report = demoReport();
@@ -97,12 +98,13 @@ function checkResponse(name: string): CheckResponse {
       return {
         state: 'ready',
         report: { ...report, counts: { claims: 0, verified: 0, contradicted: 0, unknown: 0 }, results: [] },
+        ...(name === 'checkPage' ? { page: currentPage } : {}),
       };
     case 'freshness_failure':
       return { state: 'ready', report, freshnessFailure: 'repo_not_found_or_private' };
     default:
       return name === 'checkPage'
-        ? { state: 'ready', report, page: { id: '123456', title: 'Payments API runbook', version: 7 } }
+        ? { state: 'ready', report, page: currentPage }
         : { state: 'ready', report };
   }
 }
