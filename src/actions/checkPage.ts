@@ -70,8 +70,8 @@ export function createCheckReceiptHandler(deps: CheckPageDeps) {
       limits,
       freshness: freshnessFailure !== undefined ? { state: 'failed', reason: freshnessFailure }
         : { state: repo.stale ? 'stale' : repo.freshnessUnchecked ? 'unchecked' : 'no_known_newer_commit' },
-      citations: results.map(({ claimId, verdict, evidence }) => ({
-        claimId, verdict,
+      citations: results.map(({ claimId, verdict, untrustedClaimText, evidence }) => ({
+        claimId, verdict, untrustedClaimText,
         evidence: evidence.map(({ id, kind, file, line, permalink }) => ({ id, kind, file, line, permalink })),
       })),
     };

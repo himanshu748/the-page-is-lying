@@ -41,7 +41,7 @@ Present an edit as a proposal for a person to review. Quote the replacement exac
 
 Work in steps: run `audit-space`, state the scope, list the ranked pages, give the top contradictions of the first three pages with citations and proposed edits, then offer `suggest-fix` for the full list of a page. Never describe a page the result does not list.
 
-`check-receipt` returns `schema: "pil.check-receipt.v1"`. Preserve the exact page version and indexed SHA, counts, coverage and any freshness failure reason. Include the returned evidence IDs and links. A receipt for zero claims does not certify the page.
+`check-receipt` returns `schema: "pil.check-receipt.v1"`. Preserve the exact page version and indexed SHA, counts, coverage and any freshness failure reason. Pair each verdict with its quoted `untrustedClaimText` and the returned evidence IDs and links. A receipt for zero claims does not certify the page.
 
 ### Passing a page
 

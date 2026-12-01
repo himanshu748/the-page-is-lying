@@ -42,6 +42,19 @@ describe('check-receipt handler', () => {
     expect(svc.checkDocument).toHaveBeenCalledExactlyOnceWith({ pageId: '987654', adf: { type: 'doc', content: [] } });
   });
 
+  it('pairs citation verdicts with the bounded untrusted claim text', async () => {
+    const longClaim = 'x'.repeat(LIMITS.claimText + 10);
+    const svc = service({ ok: true, report: makeReport([
+      makeResult('c_short', 'verified', { raw: 'GET /v2/payments/{id}' }),
+      makeResult('c_long', 'unknown', { raw: longClaim }),
+    ]) });
+    const receipt = createCheckReceiptHandler({ service: () => svc, readPage: okPage });
+    expect(await receipt({ page: '123456' })).toMatchObject({ citations: [
+      { claimId: 'c_short', verdict: 'verified', untrustedClaimText: 'GET /v2/payments/{id}' },
+      { claimId: 'c_long', verdict: 'unknown', untrustedClaimText: longClaim.slice(0, LIMITS.claimText - 1) + '…' },
+    ] });
+  });
+
   it('returns the pin and freshness failure even for a completed zero-claim check', async () => {
     const svc = service({ ok: true, report: makeReport([]), freshnessFailure: 'repo_not_found_or_private' });
     const receipt = createCheckReceiptHandler({ service: () => svc, readPage: okPage });
