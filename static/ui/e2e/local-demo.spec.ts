@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test';
 
+for (const width of [1280, 390]) {
+  test(`one public commit groups multiple affected runbooks at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 880 });
+    await page.goto('/local-demo.html');
+    const replay = page.getByRole('region', { name: 'One commit, multiple runbooks' });
+    await replay.getByRole('button', { name: 'Compare runbooks' }).click();
+    await expect(replay).toContainText('2 of 3 runbooks need review.');
+    await expect(replay.getByRole('heading', { name: 'GET /favicon.ico' })).toBeVisible();
+    await expect(replay).toContainText('Browser smoke test');
+    await expect(replay).toContainText('Edge cache runbook');
+    await expect(replay).toContainText('Unchanged: Homepage availability check.');
+    await expect(replay.getByRole('link', { name: 'src/app.ts:133' })).toHaveAttribute('href',
+      'https://github.com/typicode/json-server/blob/959edc8059279a19cb9bf19ce53e85af9f81e47f/src/app.ts#L133');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await replay.screenshot({ path: process.env.FEATURE_SCREENSHOTS
+      ? `${process.env.FEATURE_SCREENSHOTS}/page-drift-${width}.png`
+      : info.outputPath('drift.png') });
+  });
+}
+
 test('the local demo checks the bundled code and changes only the corrected route', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/local-demo.html');
