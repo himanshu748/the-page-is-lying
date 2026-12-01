@@ -1,4 +1,4 @@
-import type { AgentError } from '../core/model';
+import type { AgentError, ReasonCode } from '../core/model';
 import type { ActionEnvelope } from './envelope';
 import { buildEnvelope, buildError, errorFromReason } from './envelope';
 import type { ActionContext } from './input';
@@ -22,7 +22,7 @@ export interface CheckPageDeps {
   readPage: PageReader;
 }
 
-export type CheckPageResult = ActionEnvelope | (AgentError & { detail?: string });
+export type CheckPageResult = (ActionEnvelope & { freshnessFailure?: ReasonCode }) | (AgentError & { detail?: string });
 
 export function createCheckPageHandler(deps: CheckPageDeps) {
   return async (payload: CheckPagePayload): Promise<CheckPageResult> => {
@@ -38,12 +38,13 @@ export function createCheckPageHandler(deps: CheckPageDeps) {
     try {
       const outcome = await deps.service().checkDocument({ adf: read.page.adf, pageId: read.page.id });
       if (!outcome.ok) return errorFromReason(outcome.reason);
-      return buildEnvelope(outcome.report, {
+      const envelope = buildEnvelope(outcome.report, {
         id: read.page.id,
         title: read.page.title,
         version: read.page.version,
         source: resolved.source,
       });
+      return outcome.freshnessFailure === undefined ? envelope : { ...envelope, freshnessFailure: outcome.freshnessFailure };
     } catch {
       return buildError('internal_error');
     }
@@ -51,3 +52,27 @@ export function createCheckPageHandler(deps: CheckPageDeps) {
 }
 
 export const handler = createCheckPageHandler({ service: getCheckService, readPage: readPageAsUser });
+
+export function createCheckReceiptHandler(check: typeof handler) {
+  return async (payload: CheckPagePayload) => {
+    const checked = await check(payload);
+    if ('error' in checked) return checked;
+    const { dataNotice, page, repo, counts, limits, results, freshnessFailure } = checked;
+    return {
+      schema: 'pil.check-receipt.v1',
+      dataNotice,
+      page,
+      repo,
+      counts,
+      limits,
+      freshness: freshnessFailure !== undefined ? { state: 'failed', reason: freshnessFailure }
+        : { state: repo.stale ? 'stale' : repo.freshnessUnchecked ? 'unchecked' : 'no_known_newer_commit' },
+      citations: results.map(({ claimId, verdict, evidence }) => ({
+        claimId, verdict,
+        evidence: evidence.map(({ id, kind, file, line, permalink }) => ({ id, kind, file, line, permalink })),
+      })),
+    };
+  };
+}
+
+export const receipt = createCheckReceiptHandler(handler);

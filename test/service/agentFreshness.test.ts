@@ -25,4 +25,9 @@ describe('agent results after a failed check for a newer commit', () => {
     const out = await service().checkClaim({ claimText: '`POST /v1/charge`' });
     expect(out.ok && toRepo(out.report as Report)).not.toHaveProperty('freshnessUnchecked');
   });
+
+  it('keeps the freshness failure reason for a page receipt', async () => {
+    const out = await service('rate_limited').checkDocument({ adf: { type: 'doc', content: [] }, pageId: '123456' });
+    expect(out).toMatchObject({ ok: true, freshnessFailure: 'rate_limited' });
+  });
 });

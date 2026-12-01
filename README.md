@@ -27,7 +27,11 @@ routes, flags, and Python requirement match the code.
 Forge connects Confluence to the repository index. Rovo calls the same check
 service as the macro, and Atlassian MCP exposes read-only tools for checking
 pages and explaining or fixing claims. The verdict comes from the code index.
-The tools are `check-page`, `check-claim`, `explain-claim`, `suggest-fix`, and `audit-space`.
+The tools are `check-page`, `check-claim`, `explain-claim`, `suggest-fix`,
+`audit-space`, and `check-receipt`. The receipt pins the page version and
+indexed commit, including citation links, coverage, and any freshness failure,
+even when the completed check found zero claims. The receipt action has not
+been deployed or verified in native Rovo.
 
 ## Quickstart
 

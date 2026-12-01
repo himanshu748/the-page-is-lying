@@ -8,7 +8,9 @@ import { checkClaim, checkDocument, type CheckDeps, type CheckOutcome } from './
 
 function toServiceOutcome(outcome: CheckOutcome): ServiceOutcome {
   // A failed check for a newer commit is not a stale index, but the agent must be able to say it was not compared.
-  if (outcome.ok) return { ok: true, report: outcome.staleReason !== undefined ? { ...outcome.report, freshnessUnchecked: true } : outcome.report };
+  if (outcome.ok) return outcome.staleReason === undefined
+    ? { ok: true, report: outcome.report }
+    : { ok: true, report: { ...outcome.report, freshnessUnchecked: true }, freshnessFailure: outcome.staleReason };
   if (outcome.error === 'indexing' || outcome.error === 'no_repo') return { ok: false, reason: 'index_missing' };
   return { ok: false, reason: outcome.error };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createCheckClaimHandler } from '../../src/actions/checkClaim';
-import { createCheckPageHandler } from '../../src/actions/checkPage';
+import { createCheckPageHandler, createCheckReceiptHandler } from '../../src/actions/checkPage';
 import { buildEnvelope, LIMITS } from '../../src/actions/envelope';
 import type { PageReader } from '../../src/actions/pageReader';
 import type { CheckService, ServiceOutcome } from '../../src/actions/service';
@@ -26,6 +26,34 @@ function service(outcome: ServiceOutcome | (() => never)): CheckService & {
 
 const okPage: PageReader = (id) =>
   Promise.resolve({ ok: true, page: { id, title: 'Payments API runbook', version: 7, adf: { type: 'doc', content: [] } } });
+
+describe('check-receipt handler', () => {
+  it('returns the pin and freshness failure even for a completed zero-claim check', async () => {
+    const svc = service({ ok: true, report: makeReport([]), freshnessFailure: 'repo_not_found_or_private' });
+    const receipt = createCheckReceiptHandler(createCheckPageHandler({ service: () => svc, readPage: okPage }));
+    expect(await receipt({ page: '123456' })).toMatchObject({
+      schema: 'pil.check-receipt.v1',
+      page: { id: '123456', version: 7 },
+      repo: { sha: makeReport([]).repo.sha },
+      counts: { claims: 0 },
+      freshness: { state: 'failed', reason: 'repo_not_found_or_private' },
+      citations: [],
+    });
+  });
+
+  it('cites bounded evidence and never returns a receipt for a forbidden page', async () => {
+    const svc = service({ ok: true, report: demoReport() });
+    const deps = { service: () => svc, readPage: okPage };
+    const receipt = createCheckReceiptHandler(createCheckPageHandler(deps));
+    const result = await receipt({ page: '123456' });
+    expect(result).toMatchObject({ citations: [{ claimId: 'c_00000001', evidence: [{ id: 'ev_00000001', line: 88 }] },
+      expect.anything(), expect.anything()] });
+    const forbidden = createCheckReceiptHandler(createCheckPageHandler({ ...deps,
+      readPage: async () => ({ ok: false, error: 'forbidden' }) }));
+    expect(await forbidden({ page: '123456' })).toMatchObject({ error: 'forbidden' });
+    expect(svc.checkDocument).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('check-page handler', () => {
   it('returns the pil.agent.v1 envelope with page info, counts, limits and results', async () => {

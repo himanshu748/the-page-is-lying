@@ -14,7 +14,7 @@ const manifest = parse(readFileSync(join(import.meta.dirname, '..', '..', 'manif
 const mod = (name: string) => manifest.modules[name] ?? [];
 const keys = (name: string) => mod(name).map((m) => m['key'] as string);
 
-const ACTION_KEYS = ['audit-space', 'check-claim', 'check-page', 'explain-claim', 'suggest-fix'];
+const ACTION_KEYS = ['audit-space', 'check-claim', 'check-page', 'check-receipt', 'explain-claim', 'suggest-fix'];
 
 describe('manifest.yml contract', () => {
   it('declares every module key from PLAN.md section 4', () => {
@@ -30,7 +30,7 @@ describe('manifest.yml contract', () => {
     expect(keys('scheduledTrigger')).toEqual(['reindex-hourly']);
     expect(keys('webtrigger')).toEqual(['repo-push']);
     expect(keys('function').sort()).toEqual(
-      ['audit-space-fn', 'byline-props', 'check-claim-fn', 'check-page-fn', 'explain-claim-fn', 'index-repo-fn', 'repo-push-fn', 'scheduled-reindex-fn', 'suggest-fix-fn', 'ui-resolver'].sort(),
+      ['audit-space-fn', 'byline-props', 'check-claim-fn', 'check-page-fn', 'check-receipt-fn', 'explain-claim-fn', 'index-repo-fn', 'repo-push-fn', 'scheduled-reindex-fn', 'suggest-fix-fn', 'ui-resolver'].sort(),
     );
   });
 

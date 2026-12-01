@@ -66,6 +66,7 @@ five below.
 | `explain-claim` | Explains the verdict and its supporting evidence. |
 | `suggest-fix` | Returns a grounded correction for a contradicted claim. |
 | `audit-space` | Summarizes findings across accessible pages in a Confluence space. |
+| `check-receipt` | Pins a completed check to the page version and indexed commit, with counts, freshness and citations. |
 
 In Claude Code, add the server and open `/mcp` in a new session.
 

@@ -1,4 +1,4 @@
-import type { AgentError, Report } from '../core/model';
+import type { AgentError, ReasonCode, Report } from '../core/model';
 import { createAgentService } from '../service/agentService';
 import { forgeCheckDeps } from '../service/forge';
 
@@ -8,7 +8,7 @@ import { forgeCheckDeps } from '../service/forge';
  * The handlers only know this interface. `getCheckService()` wraps the real pipeline. The stub
  * answers `index_missing`, which the handlers turn into a typed error and never into a verdict.
  */
-export type ServiceOutcome = { ok: true; report: Report } | { ok: false; reason: AgentError['error'] };
+export type ServiceOutcome = { ok: true; report: Report; freshnessFailure?: ReasonCode } | { ok: false; reason: AgentError['error'] };
 
 export interface CheckService {
   /** Check every claim in a Confluence page body (Atlassian Document Format, already parsed from JSON). */
