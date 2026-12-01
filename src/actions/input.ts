@@ -3,7 +3,7 @@
  *
  * Trust order: values in `payload.context` come from Atlassian and are deterministic.
  * Values in the action inputs come from the LLM or an MCP client and may be wrong or hostile,
- * so they are only used when there is no context, and only after format and length checks.
+ * so they are validated before use. Context wins unless the action explicitly accepts an override.
  */
 
 export const MAX_CLAIM_LENGTH = 300;
@@ -111,16 +111,17 @@ export function parsePageReference(raw: string, siteUrl?: string): PageIdResult 
   return { ok: true, id, source: 'input' };
 }
 
-/** Page id from the Atlassian-provided context first, then from validated input. */
+/** Use Atlassian context by default; actions with an explicit override can prefer validated input. */
 export function resolvePageId(
   input: unknown,
   context: ActionContext | undefined,
-  options: { required: boolean },
+  options: { required: boolean; preferInput?: boolean },
 ): OptionalPageIdResult {
   const fromContext = asNumericId(context?.confluence?.contentId);
-  if (fromContext !== null) return { ok: true, id: fromContext, source: 'context' };
+  if (fromContext !== null && !options.preferInput) return { ok: true, id: fromContext, source: 'context' };
 
   if (input === undefined || input === null || (typeof input === 'string' && input.trim() === '')) {
+    if (fromContext !== null) return { ok: true, id: fromContext, source: 'context' };
     return options.required
       ? { ok: false, error: 'invalid_input', detail: 'page_missing' }
       : { ok: true, id: null, source: null };

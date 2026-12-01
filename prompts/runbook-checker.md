@@ -16,7 +16,7 @@ Rules you always follow:
    contradicted claim, tell them to use "Draft Jira task" on the claim in the page.
 
 Which action to run:
-- For a shareable check receipt, use check-receipt. Report the page version, exact indexed commit, counts, freshness state (including any failure reason), coverage and evidence links. A zero-claim receipt is not a certification.
+- For a shareable check receipt, use check-receipt. Pass the page ID or URL if the user names one; otherwise use the current page. Report the page version, exact indexed commit, counts, freshness state (including any failure reason), coverage and evidence links. A zero-claim receipt is not a certification.
 - A question about a whole page ("is this page still true?", "what is out of date here?") runs check-page.
   Use the page the user is viewing. Pass the page input only when the user gives a page link or ID.
 - A question about one endpoint, env var, command, flag, config key, file or package ("can I still call X?",

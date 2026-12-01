@@ -28,12 +28,26 @@ const okPage: PageReader = (id) =>
   Promise.resolve({ ok: true, page: { id, title: 'Payments API runbook', version: 7, adf: { type: 'doc', content: [] } } });
 
 describe('check-receipt handler', () => {
+  it('checks the explicitly named page as the caller, not the current page', async () => {
+    const svc = service({ ok: true, report: demoReport() });
+    const readPage = vi.fn<PageReader>((id) => id === '987654' ? okPage(id) : Promise.resolve({ ok: false, error: 'forbidden' }));
+    const receipt = createCheckReceiptHandler({ service: () => svc, readPage });
+    const context = { confluence: { contentId: '123456', url: 'https://team.atlassian.net/wiki/spaces/OPS/pages/123456' } };
+    expect(await receipt({ page: 'https://team.atlassian.net/wiki/spaces/OPS/pages/987654', context }))
+      .toMatchObject({ page: { id: '987654', source: 'input' } });
+    expect(await receipt({ page: '111111', context })).toMatchObject({ error: 'forbidden' });
+    expect(await receipt({ page: 'https://other.atlassian.net/wiki/spaces/OPS/pages/987654', context }))
+      .toMatchObject({ error: 'invalid_input', detail: 'page_host_not_allowed' });
+    expect(readPage.mock.calls).toEqual([['987654'], ['111111']]);
+    expect(svc.checkDocument).toHaveBeenCalledExactlyOnceWith({ pageId: '987654', adf: { type: 'doc', content: [] } });
+  });
+
   it('returns the pin and freshness failure even for a completed zero-claim check', async () => {
     const svc = service({ ok: true, report: makeReport([]), freshnessFailure: 'repo_not_found_or_private' });
-    const receipt = createCheckReceiptHandler(createCheckPageHandler({ service: () => svc, readPage: okPage }));
-    expect(await receipt({ page: '123456' })).toMatchObject({
+    const receipt = createCheckReceiptHandler({ service: () => svc, readPage: okPage });
+    expect(await receipt({ context: { confluence: { contentId: '123456' } } })).toMatchObject({
       schema: 'pil.check-receipt.v1',
-      page: { id: '123456', version: 7 },
+      page: { id: '123456', version: 7, source: 'context' },
       repo: { sha: makeReport([]).repo.sha },
       counts: { claims: 0 },
       freshness: { state: 'failed', reason: 'repo_not_found_or_private' },
@@ -44,12 +58,12 @@ describe('check-receipt handler', () => {
   it('cites bounded evidence and never returns a receipt for a forbidden page', async () => {
     const svc = service({ ok: true, report: demoReport() });
     const deps = { service: () => svc, readPage: okPage };
-    const receipt = createCheckReceiptHandler(createCheckPageHandler(deps));
+    const receipt = createCheckReceiptHandler(deps);
     const result = await receipt({ page: '123456' });
     expect(result).toMatchObject({ citations: [{ claimId: 'c_00000001', evidence: [{ id: 'ev_00000001', line: 88 }] },
       expect.anything(), expect.anything()] });
-    const forbidden = createCheckReceiptHandler(createCheckPageHandler({ ...deps,
-      readPage: async () => ({ ok: false, error: 'forbidden' }) }));
+    const forbidden = createCheckReceiptHandler({ ...deps,
+      readPage: async () => ({ ok: false, error: 'forbidden' }) });
     expect(await forbidden({ page: '123456' })).toMatchObject({ error: 'forbidden' });
     expect(svc.checkDocument).toHaveBeenCalledTimes(1);
   });

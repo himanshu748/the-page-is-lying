@@ -24,10 +24,10 @@ export interface CheckPageDeps {
 
 export type CheckPageResult = (ActionEnvelope & { freshnessFailure?: ReasonCode }) | (AgentError & { detail?: string });
 
-export function createCheckPageHandler(deps: CheckPageDeps) {
+export function createCheckPageHandler(deps: CheckPageDeps, preferInput = false) {
   return async (payload: CheckPagePayload): Promise<CheckPageResult> => {
     const payloadObject = typeof payload === 'object' && payload !== null ? payload : {};
-    const resolved = resolvePageId(payloadObject.page, payloadObject.context, { required: true });
+    const resolved = resolvePageId(payloadObject.page, payloadObject.context, { required: true, preferInput });
     if (!resolved.ok) return buildError(resolved.error, resolved.detail);
     if (resolved.id === null || resolved.source === null) return buildError('invalid_input', 'page_missing');
 
@@ -51,9 +51,12 @@ export function createCheckPageHandler(deps: CheckPageDeps) {
   };
 }
 
-export const handler = createCheckPageHandler({ service: getCheckService, readPage: readPageAsUser });
+const deps = { service: getCheckService, readPage: readPageAsUser };
 
-export function createCheckReceiptHandler(check: typeof handler) {
+export const handler = createCheckPageHandler(deps);
+
+export function createCheckReceiptHandler(deps: CheckPageDeps) {
+  const check = createCheckPageHandler(deps, true);
   return async (payload: CheckPagePayload) => {
     const checked = await check(payload);
     if ('error' in checked) return checked;
@@ -75,4 +78,4 @@ export function createCheckReceiptHandler(check: typeof handler) {
   };
 }
 
-export const receipt = createCheckReceiptHandler(handler);
+export const receipt = createCheckReceiptHandler(deps);
