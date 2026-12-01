@@ -87,6 +87,41 @@ test.describe('Jira draft modal', () => {
 });
 
 test.describe('byline popup', () => {
+  test('keeps a receipt for a completed check with zero claims', async ({ page }) => {
+    await page.goto('/?module=runbook-byline&scenario=no_claims');
+    await expect(page.getByText('No claims found on this page.')).toBeVisible();
+    await page.getByText('Check receipt', { exact: true }).click({ timeout: 2000 });
+    const receipt = page.getByRole('textbox', { name: 'Runbook check receipt' });
+    await expect(receipt).toHaveValue(/Page: Payments API runbook \(ID 123456, version 7\)/);
+    await expect(receipt).toHaveValue(/3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd/);
+    await expect(receipt).toHaveValue(/0 claims/);
+  });
+
+  test('reports why the code index could not be compared with the ref', async ({ page }) => {
+    await page.goto('/?module=runbook-byline&scenario=freshness_failure');
+    await page.getByText('Check receipt', { exact: true }).click();
+    const receipt = page.getByRole('textbox', { name: 'Runbook check receipt' });
+    await expect(receipt).toHaveValue(/Freshness check failed: the indexed ref was not found or is not accessible/);
+    await expect(receipt).not.toHaveValue(/No newer commit was known/);
+  });
+
+  test('copies the checked page version and commit with claim citations', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/?module=runbook-byline');
+    await page.getByText('Check receipt', { exact: true }).click();
+    const field = page.getByRole('textbox', { name: 'Runbook check receipt' });
+    const receipt = await field.inputValue();
+    expect(receipt).toContain('Page: Payments API runbook (ID 123456, version 7)');
+    expect(receipt).toContain('himanshu748/payments-api @ 3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd');
+    expect(receipt).toContain('POST /v1/charge');
+    expect(receipt).toContain('/blob/3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd/src/routes.ts#L88');
+    await page.getByRole('button', { name: 'Copy receipt' }).click();
+    await expect(page.getByText('Receipt copied.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(receipt);
+    expect(await page.evaluate(() => (window.__pilCalls ?? []).map((call) => call.name).every((name) =>
+      ['checkPage', 'getPageContacts'].includes(name)))).toBe(true);
+  });
+
   test('lists claims grouped by status with evidence', async ({ page }) => {
     await page.goto('/?module=runbook-byline');
     const headings = page.getByRole('heading', { level: 2 });

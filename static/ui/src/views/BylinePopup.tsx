@@ -6,6 +6,7 @@ import { EvidenceDetails } from '../claims/EvidenceCard';
 import { invoke, router, view } from '../bridge';
 import { STATUS_LABEL, STATUS_PHRASE, StatusIcon } from '../status';
 import { useJiraDraft } from '../useJiraDraft';
+import { CheckReceipt } from './CheckReceipt';
 import { ReportHeader, StateNotice, useCheck, useContacts } from './common';
 
 const ORDER: Verdict[] = ['contradicted', 'unknown', 'verified'];
@@ -75,6 +76,9 @@ function BylineResult({ response, pollingStopped, contentId }: { response: Check
     <>
       {report && <ReportHeader report={report} />}
       <StateNotice response={response} pollingStopped={pollingStopped} />
+      {response.state === 'ready' && (
+        <CheckReceipt report={response.report} page={response.page} freshnessFailure={response.freshnessFailure} />
+      )}
       {report && report.counts.claims === 0 && (
         <p className="notice" role="status">
           No claims found on this page.

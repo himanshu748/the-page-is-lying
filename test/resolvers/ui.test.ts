@@ -7,6 +7,7 @@ import type { CheckResponse, IndexStatus } from '../../src/resolvers/contract';
 import { setInsights } from '../../src/resolvers/insights';
 import type { Insights } from '../../src/resolvers/insights';
 import { handler } from '../../src/resolvers/ui';
+import { toCheckResponse } from '../../src/resolvers/storageBackend';
 import { validateHosts, validateRef, validateRepoUrl } from '../../src/resolvers/validate';
 
 const report: Report = {
@@ -24,6 +25,14 @@ const report: Report = {
   },
   results: [],
 };
+
+it('preserves the reason an indexed ref could not be compared', () => {
+  expect(toCheckResponse({ ok: true, report, staleReason: 'repo_not_found_or_private' })).toMatchObject({
+    state: 'ready',
+    report,
+    freshnessFailure: 'repo_not_found_or_private',
+  });
+});
 
 interface Fake extends UiBackend {
   saved: { settings: StoredSettings; token: { set?: string; clear?: boolean } }[];

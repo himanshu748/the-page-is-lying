@@ -417,13 +417,20 @@ blockquote {
 .settings input[type='url'],
 .settings input[type='text'],
 .settings input[type='password'],
-.settings textarea {
+.settings textarea,
+.check-receipt textarea {
   font: inherit;
   padding: 5px 8px;
   border: 1px solid var(--c-border);
   border-radius: 4px;
   background: var(--c-bg);
   color: var(--c-text);
+}
+.check-receipt textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
 }
 fieldset {
   border: 1px solid var(--c-border);

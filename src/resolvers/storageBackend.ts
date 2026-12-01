@@ -33,7 +33,11 @@ const countsKey = (contentId: string, version: number | 'latest'): string => `co
 export function toCheckResponse(outcome: CheckOutcome): CheckResponse {
   if (outcome.ok) {
     if (outcome.staleReason === 'rate_limited') return { state: 'rate_limited', report: outcome.report };
-    return { state: 'ready', report: outcome.report };
+    return {
+      state: 'ready',
+      report: outcome.report,
+      ...(outcome.staleReason !== undefined ? { freshnessFailure: outcome.staleReason } : {}),
+    };
   }
   switch (outcome.error) {
     case 'indexing':
