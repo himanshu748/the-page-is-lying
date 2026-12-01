@@ -65,3 +65,19 @@ test('a judge can submit an independent claim and follow its citation', async ({
   await expect(check).toContainText('No checkable claim found.');
   await expect(check.getByRole('listitem')).toHaveCount(0);
 });
+
+test('switching examples clears the prior result without discarding the claim', async ({ page }) => {
+  await page.goto('/local-demo.html');
+  const check = page.getByRole('region', { name: 'Check your own claim' });
+  const claim = check.getByLabel('Claim from a runbook');
+  await claim.fill('GET /health');
+  await claim.press('Enter');
+  await expect(check.getByRole('link', { name: 'src/routes.ts:84' })).toBeVisible();
+  await page.getByLabel('Runbook example').selectOption('catch-all');
+  await expect(claim).toHaveValue('GET /health');
+  await expect(check.getByRole('listitem')).toHaveCount(0);
+  await expect(check).toContainText('Check the claim again');
+  await claim.press('Enter');
+  await expect(check.getByRole('listitem')).toContainText('No evidence');
+  await expect(check).not.toContainText('Check the claim again');
+});
