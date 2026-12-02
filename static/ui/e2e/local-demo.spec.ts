@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('the correction receipt ties both page revisions to the same source commit', async ({ page }, info) => {
@@ -37,9 +38,12 @@ for (const width of [1280, 390]) {
     await expect(replay.getByRole('link', { name: 'src/app.ts:133' })).toHaveAttribute('href',
       'https://github.com/typicode/json-server/blob/959edc8059279a19cb9bf19ce53e85af9f81e47f/src/app.ts#L133');
     const link = replay.getByRole('link', {name: 'Download the review packet'});
-    const href = await link.getAttribute('href');
     expect(await link.getAttribute('download')).toBe('runbook-review-packet.json');
-    const packet = JSON.parse(decodeURIComponent(href!.split(',')[1]!));
+    const downloadPromise = page.waitForEvent('download');
+    await link.click();
+    const download = await downloadPromise;
+    const path = await download.path();
+    const packet = JSON.parse(await readFile(path, 'utf8'));
     expect(packet.parent).toBe('9efcee25097f56e41516526cbc6d382caaded089');
     expect(packet.head).toBe('959edc8059279a19cb9bf19ce53e85af9f81e47f');
     expect(packet.changed).toHaveLength(1);
