@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -125,6 +126,44 @@ test.describe('get started', () => {
 });
 
 test.describe('space doc drift page', () => {
+  test('downloads the scoped space audit with pinned evidence but no page or code excerpts', async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?module=runbook-drift');
+    const link = page.getByRole('link', { name: 'Download space audit receipt' });
+    const download = page.waitForEvent('download');
+    await link.click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('space-drift-receipt.json');
+    const raw = await readFile(await file.path(), 'utf8');
+    const receipt = JSON.parse(raw);
+    expect(receipt.schema).toBe('pil.space-drift-receipt.v1');
+    expect(receipt.repo.sha).toBe('3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd');
+    expect(receipt.scope).toMatchObject({ pagesRead: 9, pagesChecked: 5, pagesSkipped: 1 });
+    expect(receipt.pages[0]).toMatchObject({ id: '123456', untrustedTitle: 'Payments API runbook' });
+    expect(receipt.pages[0].contradictions[0].evidence[0]).toMatchObject({ id: 'ev_9f2c0e11', file: 'src/routes.ts', line: 88 });
+    expect(raw).not.toContain('untrustedClaimText');
+    expect(raw).not.toContain('"snippet"');
+    expect(await page.evaluate(() => window.__pilCalls?.map((call) => call.name))).toEqual(['auditSpace']);
+    await link.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.FEATURE_SCREENSHOTS
+      ? `${process.env.FEATURE_SCREENSHOTS}/page-space-drift-receipt-390.png` : info.outputPath('space-receipt.png') });
+  });
+
+  test('shows and exports the commit for each verdict when the audit used different snapshots', async ({ page }) => {
+    await page.goto('/?module=runbook-drift&drift=mixed');
+    await expect(page.getByTestId('drift-scope')).toContainText('different index snapshots');
+    const pages = page.getByTestId('drift-page');
+    await expect(pages.nth(0)).toContainText('payments-api@3f2c1a9');
+    await expect(pages.nth(1)).toContainText('payments-api@bbbbbbb');
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download space audit receipt' }).click();
+    const receipt = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    expect(receipt.repo).toBeNull();
+    expect(receipt.pages.map((entry: { repo: { sha: string } }) => entry.repo.sha)).toEqual([
+      '3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd', 'b'.repeat(40), '3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd',
+    ]);
+  });
+
   test('ranks pages by contradicted claims with counts, citations, evidence IDs and proposed edits', async ({ page }) => {
     await page.goto('/?module=runbook-drift');
     await expect(page.getByRole('heading', { level: 1, name: 'Doc drift in this space' })).toBeVisible();
@@ -151,6 +190,17 @@ test.describe('space doc drift page', () => {
     expect(String(opened?.[0])).toContain('/blob/');
     const calls = await page.evaluate(() => window.__pilCalls);
     expect(calls?.map((c) => c.name)).toEqual(['auditSpace']);
+  });
+
+  test('opens and exports a pinned Bitbucket citation', async ({ page }) => {
+    await page.goto('/?module=runbook-drift&drift=bitbucket');
+    const citation = 'https://bitbucket.org/himanshu748/payments-api/src/3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd/src/routes.ts#lines-88';
+    await page.getByTestId('drift-page').first().getByRole('button', { name: /src\/routes\.ts:88/ }).click();
+    expect(await page.evaluate(() => window.__pilRouter)).toEqual([citation]);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download space audit receipt' }).click();
+    const receipt = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    expect(receipt.pages[0].contradictions[0].evidence[0].permalink).toBe(citation);
   });
 
   test('Run again repeats the audit', async ({ page }) => {

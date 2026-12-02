@@ -58,6 +58,27 @@ export function DriftView() {
 function DriftResult({ audit }: { audit: AuditEnvelope }) {
   const { scope, totals } = audit;
   const drifted = audit.pages.filter((page) => page.counts.contradicted > 0);
+  const receipt = {
+    schema: 'pil.space-drift-receipt.v1',
+    space: audit.space,
+    repo: audit.repo,
+    scope,
+    totals,
+    pages: audit.pages.map(({ id, untrustedTitle, version, repo, counts, claimsTruncated, topContradictions }) => ({
+      id,
+      untrustedTitle,
+      version,
+      repo,
+      counts,
+      claimsTruncated,
+      contradictions: topContradictions.map(({ claimId, evidence }) => ({
+        claimId,
+        evidence: evidence.map(({ id, kind, file, line, permalink }) => ({
+          id, kind, file, line, ...(isSafePermalink(permalink) ? { permalink } : {}),
+        })),
+      })),
+    })),
+  };
   return (
     <>
       <ul className="drift-stats" aria-label="Space totals">
@@ -81,8 +102,15 @@ function DriftResult({ audit }: { audit: AuditEnvelope }) {
         {scope.pagesWithoutClaims > 0 ? `, ${scope.pagesWithoutClaims} without checkable claims` : ''}
         {scope.pagesSkipped > 0 ? `, ${scope.pagesSkipped} skipped because the body could not be read` : ''}
         {scope.pagesNotReached > 0 ? `, ${scope.pagesNotReached} not reached in the time allowed` : ''}
-        {audit.repo ? `. Code: ${audit.repo.fullName}@${shortSha(audit.repo.sha)}, indexed ${formatIndexTime(audit.repo.indexedAt)}${audit.repo.stale ? ', index may be stale' : audit.repo.freshnessUnchecked === true ? ', could not be compared with the latest commit' : ''}` : ''}.
+        {audit.repo ? `. Code: ${audit.repo.fullName}@${shortSha(audit.repo.sha)}, indexed ${formatIndexTime(audit.repo.indexedAt)}${audit.repo.stale ? ', index may be stale' : audit.repo.freshnessUnchecked === true ? ', could not be compared with the latest commit' : ''}` : audit.pages.length > 0 ? '. Pages were checked against different index snapshots; see each page for its commit' : ''}.
       </p>
+      <div className="drift-receipt">
+        <a className="btn" download="space-drift-receipt.json"
+          href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(receipt, null, 2))}`}>
+          Download space audit receipt
+        </a>
+        <p className="muted">A local JSON file with audit limits, page titles and versions, and the evidence references shown here. It does not include page bodies or code excerpts.</p>
+      </div>
       {audit.pages.length === 0 ? (
         <p className="notice" role="status" data-testid="drift-empty">
           {scope.pagesRead > 0 && scope.pagesWithoutMacro === scope.pagesRead
@@ -92,7 +120,7 @@ function DriftResult({ audit }: { audit: AuditEnvelope }) {
       ) : (
         <ol className="drift-list">
           {audit.pages.map((page) => (
-            <DriftPage key={page.id} page={page} />
+            <DriftPage key={page.id} page={page} showSnapshot={audit.repo === null} />
           ))}
         </ol>
       )}
@@ -100,7 +128,7 @@ function DriftResult({ audit }: { audit: AuditEnvelope }) {
   );
 }
 
-function DriftPage({ page }: { page: AuditedPage }) {
+function DriftPage({ page, showSnapshot }: { page: AuditedPage; showSnapshot: boolean }) {
   const { counts } = page;
   const open = () => void router.navigate(`/wiki/pages/viewpage.action?pageId=${page.id}`);
   return (
@@ -115,6 +143,8 @@ function DriftPage({ page }: { page: AuditedPage }) {
           {page.claimsTruncated ? '. Some content or claims were skipped because the check reached its limits.' : ''}
         </span>
       </div>
+      {showSnapshot && <p className="muted">Code: {page.repo.fullName}@{shortSha(page.repo.sha)}, indexed {formatIndexTime(page.repo.indexedAt)}
+        {page.repo.stale ? ', index may be stale' : page.repo.freshnessUnchecked === true ? ', could not be compared with the latest commit' : ''}.</p>}
       <div
         className="drift-bar"
         role="img"
@@ -137,7 +167,7 @@ function DriftPage({ page }: { page: AuditedPage }) {
                     {isSafePermalink(first.permalink) ? (
                       <button type="button" className="ev-link" onClick={() => void router.open(first.permalink as string)}>
                         {first.file}:{first.line}
-                        <span className="sr-only"> (opens on GitHub)</span>
+                        <span className="sr-only"> (opens source file)</span>
                       </button>
                     ) : (
                       <span className="ev-loc">

@@ -142,6 +142,20 @@ describe('audit-space handler', () => {
     expect(out.repo).toMatchObject({ fullName: 'acme/payments-api' });
   });
 
+  it('attributes each verdict to its own commit when the index changes during a space audit', async () => {
+    const before = 'a'.repeat(40);
+    const after = 'b'.repeat(40);
+    const out = (await createAuditSpaceHandler({
+      readSpace,
+      service: () => service(({ pageId }) => {
+        const report = makeReport(reports[pageId ?? ''] ?? []);
+        return { ok: true, report: { ...report, repo: { ...report.repo, sha: pageId === '1' ? before : after } } };
+      }),
+    })(ctx)) as AuditEnvelope;
+    expect(out.repo).toBeNull();
+    expect(out.pages.map(({ id, repo }) => [id, repo.sha])).toEqual([['2', after], ['5', after], ['1', before]]);
+  });
+
   it('leaves out pages without the Runbook check macro and never sends them to the check', async () => {
     const unrelated = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Call POST /v1/other on the billing service.' }] }] };
     const otherMacro = { type: 'doc', content: [{ type: 'extension', attrs: { extensionKey: 'app-id/env-id/static/some-other-macro' } }] };
@@ -222,7 +236,7 @@ describe('audit-space handler', () => {
   });
 
   it('breaks ties by ratio and then page id', () => {
-    const p = (id: string, contradictedCount: number, ratio: number): AuditedPage => ({ id, untrustedTitle: '', version: 1, counts: { claims: 4, verified: 0, contradicted: contradictedCount, unknown: 0 }, driftRatio: ratio, claimsTruncated: false, topContradictions: [] });
+    const p = (id: string, contradictedCount: number, ratio: number): AuditedPage => ({ id, untrustedTitle: '', version: 1, repo: { ...makeReport([]).repo, stale: false }, counts: { claims: 4, verified: 0, contradicted: contradictedCount, unknown: 0 }, driftRatio: ratio, claimsTruncated: false, topContradictions: [] });
     expect(rankAudited([p('9', 1, 0.2), p('3', 1, 0.5), p('2', 1, 0.2), p('7', 2, 0.1)]).map((x) => x.id)).toEqual(['7', '3', '2', '9']);
   });
 
