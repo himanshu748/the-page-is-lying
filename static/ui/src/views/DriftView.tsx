@@ -58,6 +58,26 @@ export function DriftView() {
 function DriftResult({ audit }: { audit: AuditEnvelope }) {
   const { scope, totals } = audit;
   const drifted = audit.pages.filter((page) => page.counts.contradicted > 0);
+  const receipt = {
+    schema: 'pil.space-drift-receipt.v1',
+    space: audit.space,
+    repo: audit.repo,
+    scope,
+    totals,
+    pages: audit.pages.map(({ id, untrustedTitle, version, counts, claimsTruncated, topContradictions }) => ({
+      id,
+      untrustedTitle,
+      version,
+      counts,
+      claimsTruncated,
+      contradictions: topContradictions.map(({ claimId, evidence }) => ({
+        claimId,
+        evidence: evidence.map(({ id, kind, file, line, permalink }) => ({
+          id, kind, file, line, ...(isSafePermalink(permalink) ? { permalink } : {}),
+        })),
+      })),
+    })),
+  };
   return (
     <>
       <ul className="drift-stats" aria-label="Space totals">
@@ -83,6 +103,13 @@ function DriftResult({ audit }: { audit: AuditEnvelope }) {
         {scope.pagesNotReached > 0 ? `, ${scope.pagesNotReached} not reached in the time allowed` : ''}
         {audit.repo ? `. Code: ${audit.repo.fullName}@${shortSha(audit.repo.sha)}, indexed ${formatIndexTime(audit.repo.indexedAt)}${audit.repo.stale ? ', index may be stale' : audit.repo.freshnessUnchecked === true ? ', could not be compared with the latest commit' : ''}` : ''}.
       </p>
+      <div className="drift-receipt">
+        <a className="btn" download="space-drift-receipt.json"
+          href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(receipt, null, 2))}`}>
+          Download space audit receipt
+        </a>
+        <p className="muted">A local JSON file with audit limits, page titles and versions, and the evidence references shown here. It does not include page bodies or code excerpts.</p>
+      </div>
       {audit.pages.length === 0 ? (
         <p className="notice" role="status" data-testid="drift-empty">
           {scope.pagesRead > 0 && scope.pagesWithoutMacro === scope.pagesRead
