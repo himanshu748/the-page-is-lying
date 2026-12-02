@@ -149,6 +149,21 @@ test.describe('space doc drift page', () => {
       ? `${process.env.FEATURE_SCREENSHOTS}/page-space-drift-receipt-390.png` : info.outputPath('space-receipt.png') });
   });
 
+  test('shows and exports the commit for each verdict when the audit used different snapshots', async ({ page }) => {
+    await page.goto('/?module=runbook-drift&drift=mixed');
+    await expect(page.getByTestId('drift-scope')).toContainText('different index snapshots');
+    const pages = page.getByTestId('drift-page');
+    await expect(pages.nth(0)).toContainText('payments-api@3f2c1a9');
+    await expect(pages.nth(1)).toContainText('payments-api@bbbbbbb');
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download space audit receipt' }).click();
+    const receipt = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    expect(receipt.repo).toBeNull();
+    expect(receipt.pages.map((entry: { repo: { sha: string } }) => entry.repo.sha)).toEqual([
+      '3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd', 'b'.repeat(40), '3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd',
+    ]);
+  });
+
   test('ranks pages by contradicted claims with counts, citations, evidence IDs and proposed edits', async ({ page }) => {
     await page.goto('/?module=runbook-drift');
     await expect(page.getByRole('heading', { level: 1, name: 'Doc drift in this space' })).toBeVisible();

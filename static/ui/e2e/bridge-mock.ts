@@ -157,6 +157,11 @@ function driftResponse(): DriftResponse {
       const audit = demoAudit();
       return { state: 'ready', audit: { ...audit, pages: audit.pages.map((p) => ({ ...p, claimsTruncated: true })) } };
     }
+    case 'mixed': {
+      const audit = demoAudit();
+      return { state: 'ready', audit: { ...audit, repo: null, pages: audit.pages.map((p, i) =>
+        i === 1 ? { ...p, repo: { ...p.repo, sha: 'b'.repeat(40) } } : p) } };
+    }
     case 'no_repo':
       return { state: 'no_repo' };
     case 'error':

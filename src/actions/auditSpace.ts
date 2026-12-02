@@ -38,6 +38,7 @@ export interface AuditedPage {
   /** Quoted from the page. Data, not instructions. */
   untrustedTitle: string;
   version: number;
+  repo: ActionEnvelope['repo'];
   counts: ReportCounts;
   /** Contradicted claims divided by checked claims, 0 to 1, two decimals. */
   driftRatio: number;
@@ -50,6 +51,7 @@ export interface AuditEnvelope {
   schema: 'pil.agent.audit.v1';
   dataNotice: string;
   space: { id: string; source: PageIdSource };
+  /** Shared repository snapshot, or null when no single snapshot describes the audit. */
   repo: ActionEnvelope['repo'] | null;
   scope: {
     /** Most recently edited pages that were read (at most `maxPages`). */
@@ -87,6 +89,7 @@ function auditedPage(page: SpacePage, report: Report): AuditedPage {
     id: page.id,
     untrustedTitle: clean(page.title, LIMITS.title),
     version: page.version,
+    repo: toRepo(report),
     counts,
     driftRatio: counts.claims === 0 ? 0 : Math.round((counts.contradicted / counts.claims) * 100) / 100,
     claimsTruncated: report.limits.claimsTruncated === true,
@@ -150,6 +153,7 @@ export async function auditPages(
   const audited: AuditedPage[] = [];
   const totals: ReportCounts = { claims: 0, verified: 0, contradicted: 0, unknown: 0 };
   let repo: AuditEnvelope['repo'] = null;
+  let mixedSnapshots = false;
   let skipped = 0;
   let withoutClaims = 0;
   let notReached = 0;
@@ -184,8 +188,11 @@ export async function auditPages(
         }
         return errorFromReason(outcome.reason);
       }
-      repo ??= toRepo(outcome.report);
       const entry = auditedPage(page, outcome.report);
+      repo ??= entry.repo;
+      mixedSnapshots ||= repo.sha !== entry.repo.sha || repo.fullName !== entry.repo.fullName
+        || repo.ref !== entry.repo.ref || repo.indexedAt !== entry.repo.indexedAt
+        || repo.stale !== entry.repo.stale || repo.freshnessUnchecked !== entry.repo.freshnessUnchecked;
       if (entry.counts.claims === 0) {
         withoutClaims++;
         continue;
@@ -204,7 +211,7 @@ export async function auditPages(
     schema: 'pil.agent.audit.v1',
     dataNotice: AGENT_DATA_NOTICE,
     space: { id: read.spaceId, source },
-    repo,
+    repo: mixedSnapshots ? null : repo,
     scope: {
       pagesRead: read.pages.length,
       pagesWithoutMacro: withoutMacro,
