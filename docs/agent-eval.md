@@ -3,6 +3,8 @@
 Sections 1, 2, 4 and 5 document the original development check. Section 3
 gives the current external-client verification.
 
+A later [native Runbook checker chat receipt](evidence/native-rovo-2026-12-02.md) verifies one conversational invocation and file-and-line answer. It does not independently verify the Forge `asUser()` action log or permission cases below.
+
 ## 1. What was verified, and what still needs a browser
 
 | Item | Status | Detail |
@@ -11,7 +13,7 @@ gives the current external-client verification.
 | Deploy to development | Passed | `forge deploy -e development --non-interactive` deployed version **2.1.0** (minor, no egress or scope change). |
 | Installation on the demo site | Passed | `forge install list` shows installation `a3b0e75c-f080-4961-a81f-eb286ec6761d`, development, `one-atlas-obka.atlassian.net: Confluence`, status **Up-to-date**. No `forge install --upgrade` was needed. |
 | `asUser()` inside Rovo actions | **Not verified yet** | Needs an invocation by a signed-in user. The agent has no Atlassian login (the preview browser landed on the Atlassian login page), and `forge function invoke` does not carry a user token. Steps in section 2. |
-| Agent "Runbook checker" visible in Rovo chat and calling the action | **Not verified yet** | Needs the browser. Steps in section 2. |
+| Agent "Runbook checker" visible in Rovo chat and answering | **Observed in the December check** | The [native chat receipt](evidence/native-rovo-2026-12-02.md) shows the cited reply. A Forge action trace was not captured. |
 | `rovo:mcp` URL and admin enable steps | URL and steps confirmed for this development run | See section 3 for the current five-tool verification. |
 
 The deployed handlers log one JSON line per step (ids and HTTP status only, never page text), so `forge logs -e development` answers the `asUser` question directly:
