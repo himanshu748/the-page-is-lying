@@ -1,5 +1,9 @@
 # The Page Is Lying
 
+A Confluence app that checks runbook assertions against pinned repository evidence.
+[Try the public judge demo](https://himanshu748.github.io/the-page-is-lying/).
+[Judge proof and limits](PROOF.md).
+
 [Try the live judge demo](https://himanshu748.github.io/the-page-is-lying/). It runs the checker against a bundled example without a Confluence account.
 
 **The Forge app requires Confluence Cloud with Rovo.**
