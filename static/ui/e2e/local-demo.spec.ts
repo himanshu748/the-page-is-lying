@@ -36,9 +36,19 @@ for (const width of [1280, 390]) {
     await expect(replay).toContainText('Unchanged: Homepage availability check.');
     await expect(replay.getByRole('link', { name: 'src/app.ts:133' })).toHaveAttribute('href',
       'https://github.com/typicode/json-server/blob/959edc8059279a19cb9bf19ce53e85af9f81e47f/src/app.ts#L133');
+    const link = replay.getByRole('link', {name: 'Download the review packet'});
+    const href = await link.getAttribute('href');
+    expect(await link.getAttribute('download')).toBe('runbook-review-packet.json');
+    const packet = JSON.parse(decodeURIComponent(href!.split(',')[1]!));
+    expect(packet.parent).toBe('9efcee25097f56e41516526cbc6d382caaded089');
+    expect(packet.head).toBe('959edc8059279a19cb9bf19ce53e85af9f81e47f');
+    expect(packet.changed).toHaveLength(1);
+    expect(packet.changed[0].review.map((item: {title: string}) => item.title)).toEqual(['Browser smoke test', 'Edge cache runbook']);
+    expect(packet.changed[0].evidence).toContain('/src/app.ts#L133');
+    expect(packet.unchanged).toEqual(['Homepage availability check']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await replay.screenshot({ path: process.env.FEATURE_SCREENSHOTS
-      ? `${process.env.FEATURE_SCREENSHOTS}/page-drift-${width}.png`
+      ? `${process.env.FEATURE_SCREENSHOTS}/page-review-packet-${width}.png`
       : info.outputPath('drift.png') });
   });
 }

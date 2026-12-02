@@ -31,6 +31,19 @@ export function DriftReplay() {
     const affected = runbooks.filter((book) => book.path === route.path && book.method === route.method);
     return affected.length ? [{ route, affected }] : [];
   });
+  const unchanged = runbooks.filter((book) => !changed.some(({ affected }) => affected.includes(book)));
+  const packet = {
+    scope: 'Pinned public source snapshots; replay runbooks are examples, not upstream documents.',
+    repository: repo,
+    parent: beforeSha,
+    head: afterSha,
+    changed: changed.map(({route, affected}) => ({
+      method: route.method, path: route.path, before: 'not declared', after: 'declared',
+      evidence: `https://github.com/${repo}/blob/${afterSha}/${route.file}#L${route.line}`,
+      review: affected.map(({title, text}) => ({title, text})),
+    })),
+    unchanged: unchanged.map(({title}) => title),
+  };
   return (
     <section className="local-demo-custom" aria-labelledby="drift-replay-title">
       <h2 id="drift-replay-title">One commit, multiple runbooks</h2>
@@ -52,7 +65,8 @@ export function DriftReplay() {
               <ul>{affected.map(({ title, text }) => <li key={title}><strong>{title}</strong> · {text}</li>)}</ul>
             </article>
           ))}
-          <p>Unchanged: {runbooks.filter((book) => !changed.some(({ affected }) => affected.includes(book))).map(({ title }) => title).join(', ') || 'none'}.</p>
+          <p>Unchanged: {unchanged.map(({title}) => title).join(', ') || 'none'}.</p>
+          <a href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(packet, null, 2))}`} download="runbook-review-packet.json">Download the review packet</a>
         </>}
       </div>
     </section>
