@@ -54,7 +54,8 @@ function onlyGithubOrBitbucketUrl(url: string | undefined): string | undefined {
   try {
     const parsed = new URL(url);
     const ok = parsed.protocol === 'https:' && ['github.com', 'bitbucket.org'].includes(parsed.hostname);
-    return ok ? clean(parsed.toString(), LIMITS.permalink) : undefined;
+    const href = parsed.href;
+    return ok && href.length <= LIMITS.permalink ? href : undefined;
   } catch {
     return undefined;
   }
