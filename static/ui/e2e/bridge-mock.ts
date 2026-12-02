@@ -162,6 +162,18 @@ function driftResponse(): DriftResponse {
       return { state: 'ready', audit: { ...audit, repo: null, pages: audit.pages.map((p, i) =>
         i === 1 ? { ...p, repo: { ...p.repo, sha: 'b'.repeat(40) } } : p) } };
     }
+    case 'bitbucket': {
+      const audit = demoAudit();
+      return { state: 'ready', audit: { ...audit, pages: audit.pages.map((page) => ({
+        ...page,
+        topContradictions: page.topContradictions.map((claim) => ({
+          ...claim,
+          evidence: claim.evidence.map((entry) => entry.permalink ? {
+            ...entry, permalink: entry.permalink.replace('github.com', 'bitbucket.org').replace('/blob/', '/src/').replace('#L', '#lines-'),
+          } : entry),
+        })),
+      })) } };
+    }
     case 'no_repo':
       return { state: 'no_repo' };
     case 'error':

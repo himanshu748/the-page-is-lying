@@ -66,12 +66,14 @@ export function formatIndexTime(iso: string): string {
   return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
-/** Only permalinks on github.com are opened from the UI. */
+/** Open HTTPS evidence links only on supported code hosts. */
 export function isSafePermalink(url: string | undefined): url is string {
   if (!url) return false;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && parsed.hostname === 'github.com';
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return false;
+    return parsed.hostname === 'github.com' || (parsed.hostname === 'bitbucket.org'
+      && /^\/[^/]+\/[^/]+\/src\/[a-f0-9]{40}\/.+/i.test(parsed.pathname));
   } catch {
     return false;
   }

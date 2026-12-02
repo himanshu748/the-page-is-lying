@@ -192,6 +192,17 @@ test.describe('space doc drift page', () => {
     expect(calls?.map((c) => c.name)).toEqual(['auditSpace']);
   });
 
+  test('opens and exports a pinned Bitbucket citation', async ({ page }) => {
+    await page.goto('/?module=runbook-drift&drift=bitbucket');
+    const citation = 'https://bitbucket.org/himanshu748/payments-api/src/3f2c1a9d5e7b8c0a1f2e3d4c5b6a79881234abcd/src/routes.ts#lines-88';
+    await page.getByTestId('drift-page').first().getByRole('button', { name: /src\/routes\.ts:88/ }).click();
+    expect(await page.evaluate(() => window.__pilRouter)).toEqual([citation]);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download space audit receipt' }).click();
+    const receipt = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    expect(receipt.pages[0].contradictions[0].evidence[0].permalink).toBe(citation);
+  });
+
   test('Run again repeats the audit', async ({ page }) => {
     await page.goto('/?module=runbook-drift');
     await expect(page.getByTestId('drift-page')).toHaveCount(3);

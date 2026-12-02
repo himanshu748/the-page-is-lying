@@ -35,7 +35,7 @@ export function EvidenceDetails({ result, showHeading = true }: { result: ClaimR
                 onClick={() => openLink(evidence.permalink as string)}
               >
                 {evidence.file}:{evidence.line}
-                <span className="sr-only"> (opens on GitHub)</span>
+                <span className="sr-only"> (opens source file)</span>
               </button>
             ) : (
               <span className="ev-loc">
