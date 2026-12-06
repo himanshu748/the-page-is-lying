@@ -10,7 +10,7 @@ The [recorded development run](docs/integration-results.md) used the Payments AP
 2. **Rovo:** On that page, ask Runbook checker “Can I still call POST /v1/charge?” The [recorded reply](docs/screenshots/rovo-v1-charge-answer.png) cites the same line with evidence ID `ev_39dd3751`.
 3. **MCP:** Against the same page and index, call `check-page` with the page URL and compare the claim's evidence. The recorded MCP Inspector result (tool name `check-page_development`) reports `ev_39dd3751` at `src/routes.ts:88`, and `check-claim_development` returns that ID for the single claim too.
 
-Compare evidence IDs only at the same indexed revision. The [separate December production Rovo receipt](docs/evidence/native-rovo-2026-12-02.md) uses revision `44c8112` and returns a different ID.
+Compare evidence IDs only at the same indexed revision. The [December production Rovo receipt](docs/evidence/native-rovo-2026-12-02.md) uses the public payments demo at `44c8112`: [line 88 declares `POST /v2/payments`](https://github.com/himanshu748/payments-api-demo/blob/44c8112e1bc0f3be63fe45fbcb70bfaf6bfb03a5/src/routes.ts#L88), the nearest route cited for the missing `POST /v1/charge` as `ev_c81e6689`. This is a recorded chat result, not a fresh pass across all MCP tools.
 
 ## Browser demo and limits
 
