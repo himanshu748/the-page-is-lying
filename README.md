@@ -1,10 +1,13 @@
 # The Page Is Lying
 
 A Confluence app that checks runbook assertions against pinned repository evidence.
-[Try the public judge demo](https://himanshu748.github.io/the-page-is-lying/).
-[Judge proof and limits](PROOF.md).
+[Try the browser demo](https://himanshu748.github.io/the-page-is-lying/) ·
+[Set up in Confluence](docs/setup.md#judge-setup) ·
+[Watch the demo](https://www.youtube.com/watch?v=GAsxA1YAr-4) ·
+[Judge proof and limits](PROOF.md)
 
-[Try the live judge demo](https://himanshu748.github.io/the-page-is-lying/). It runs the checker against a bundled example without a Confluence account.
+No Atlassian account is needed for the browser demo. Start with the outdated
+payments route and choose **Apply route correction** to compare the verdicts.
 
 **The Forge app requires Confluence Cloud with Rovo.**
 
@@ -17,7 +20,9 @@ You need to be an administrator on a Confluence Cloud site.
 
 The Page Is Lying checks Confluence runbook claims against a repository and
 cites the file and line behind each verdict. Check a section with the macro,
-a whole page from its byline, or a space from the drift view. The byline can
+a whole page from its byline, or open a bounded audit from the drift view.
+The audit reads up to 25 recently edited pages you can view, checks only
+pages with the Runbook check macro, and reports when coverage is partial. The byline can
 copy a plain-text check receipt with the page version, indexed commit and
 evidence links, without posting or editing anything.
 
