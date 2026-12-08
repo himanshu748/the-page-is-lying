@@ -83,6 +83,21 @@ installed on a separate test site. Tool exposure was enabled there. Inspector
 successfully registered an OAuth client, then the browser could not reach its
 loopback callback. Discovery and tool calls are still pending on that site.
 
+### check-receipt: local verification
+
+`check-receipt` was added after the 23 November production recording (commit `46fbf65`, 1 Dec 2026).
+It has **not** been called through MCP on production. Locally,
+[`test/service/receipt.real.test.ts`](../test/service/receipt.real.test.ts) runs it through the real extractor
+and real index builder over `demo/payments-api` and the demo runbooks, and checks:
+
+- counts equal the golden expectations (6 claims: 2 / 3 / 1 before the fix, 3 / 2 / 1 after it),
+- the receipt pins the page version and indexed commit and reports the freshness state,
+- `POST /v1/charge` is contradicted with a citation at `src/routes.ts:88`,
+- verdicts and evidence IDs are identical to `check-page` for the same page and index.
+
+To verify it on an install, add a sixth row to the table above: call `check-receipt` with the sample page URL
+and compare its `counts` and `citations` with the `check-page` result.
+
 ## 4. If `asUser()` does not work in actions: fallback
 
 The fallback would check the caller's view permission before reading as the app. That needs a new scope for the permission-check endpoint and a manifest change, so it is not built speculatively. If the logs show `asUser` failing:
