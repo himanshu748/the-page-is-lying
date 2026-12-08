@@ -78,3 +78,6 @@ For the live Forge and Rovo flow, install with the link above and
 [Architecture](docs/architecture.md) · [Setup and MCP](docs/setup.md) ·
 [Public repository checks](docs/real-world/README.md) ·
 [Verification](docs/integration-results.md) · [Privacy](PRIVACY.md)
+
+[Production vs source](docs/PROD_VS_HEAD.md) · [Bonus eligibility](docs/BONUS_ELIGIBILITY.md) ·
+[How it differs](docs/COMPETITIVE_NOTE.md)

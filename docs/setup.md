@@ -15,6 +15,32 @@ a Confluence Cloud site.
    verdict change, replace the sample's `POST /v1/charge` with
    `POST /v2/payments` and publish again.
 
+### What you should see
+
+- The sample runbook shows **6 claims: 2 Verified, 3 Contradicted by code, 1 No evidence found**
+  against `himanshu748/payments-api-demo`.
+- `POST /v1/charge` is contradicted, citing `POST /v2/payments` at `src/routes.ts:88`.
+- After replacing `POST /v1/charge` with `POST /v2/payments`, the page shows **3 Verified, 2 Contradicted, 1 No evidence**.
+- In Rovo, **Runbook checker** cites the same file, line and evidence ID as the page.
+
+### MCP in two steps
+
+1. A site or organization admin enables tools once: **Atlassian Administration → Apps → Sites → the site →
+   Connected apps → The Page Is Lying → View app details → Tools → Enable tools** (details in
+   [External MCP clients](#external-mcp-clients)).
+2. Connect an MCP client over HTTP to `https://mcp.atlassian.com/forge/49ffa6f4-93eb-41fb-8f2a-6a087aac4ac0`
+   and sign in with OAuth. Call `check-page` with the sample page URL and compare it with the macro.
+
+### Troubleshooting
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| "No repository is connected yet. A Confluence administrator can connect one in the app settings." | No repository saved. | Open **Get started**, choose **Use the demo repository**, save, then **Index now**. |
+| "No repository index is available yet. …" | Indexing has not finished. | Wait a moment and reopen the page. The settings page shows the index status. |
+| "The last index run failed. See Index status below, then choose Index now." | The index job failed. | Check the repository and branch in settings and choose **Index now**. |
+| "The code host or Atlassian rate-limited the request. …" | GitHub or Bitbucket rate limit. | Wait and retry, or add an optional read-only GitHub token in settings. |
+| Runbook checker is missing in Rovo | Rovo is not enabled on the site. | The macro, byline and Doc drift page work without Rovo. Rovo and MCP need a Rovo-enabled site. |
+
 The [demo fixtures](../demo/README.md) and [seeding guide](../demo/confluence/SEEDING.md)
 contain the exact examples. See the [verification results](integration-results.md)
 and the [video](https://www.youtube.com/watch?v=GAsxA1YAr-4).
