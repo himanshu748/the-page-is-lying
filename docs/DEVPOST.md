@@ -3,7 +3,7 @@
 - **Category:** Apps for Software Teams
 - **Bonus:** Best app with Atlassian MCP (`rovo:mcp`)
 - **Devpost URL:** https://devpost.com/software/the-page-is-lying
-- **Demo video:** https://www.youtube.com/watch?v=GAsxA1YAr-4
+- **Demo video:** https://youtu.be/tzt5rTLxAbw
 - **Interactive browser demo:** https://himanshu748.github.io/the-page-is-lying/
 - **Repository:** https://github.com/himanshu748/the-page-is-lying
 
@@ -33,7 +33,7 @@ A Confluence app that flags runbook paragraphs the code no longer agrees with, a
 
 - [Interactive browser demo](https://himanshu748.github.io/the-page-is-lying/) (no Atlassian account needed): try `GET /health`, `POST /v1/charge`, or apply the sample route correction to compare verdicts.
 - [Confluence judge setup and install link](https://github.com/himanshu748/the-page-is-lying/blob/main/docs/setup.md#judge-setup) (requires Confluence Cloud with Rovo).
-- [Watch the captioned 3:53 demo](https://www.youtube.com/watch?v=GAsxA1YAr-4) · [Judge proof and limits](https://github.com/himanshu748/the-page-is-lying/blob/main/PROOF.md) · [Production vs current source](https://github.com/himanshu748/the-page-is-lying/blob/main/docs/PROD_VS_HEAD.md).
+- [Watch the updated 1:40 demo](https://youtu.be/tzt5rTLxAbw) · [Judge proof and limits](https://github.com/himanshu748/the-page-is-lying/blob/main/PROOF.md) · [Production vs current source](https://github.com/himanshu748/the-page-is-lying/blob/main/docs/PROD_VS_HEAD.md).
 
 A Confluence app that marks supported claims in a runbook **Verified in code**, **Contradicted by code**, or **No evidence found**, and cites the repository file and line. The same deterministic check service answers in the page, in Rovo, and over Atlassian MCP.
 
